@@ -13,7 +13,7 @@ import { createTestCaller } from "~/server/testing/test-caller";
 import { createTestDb } from "~/server/testing/test-db";
 
 vi.mock("~/env", () => ({
-  env: { BETTER_AUTH_URL: "https://app.example" },
+  env: { BETTER_AUTH_URL: "https://app.example", COMPOSIO_API_KEY: "test-key" },
 }));
 vi.mock("~/server/clients/composio", async () => {
   const { fakeComposio: fake } = await import("~/server/testing/fake-composio");

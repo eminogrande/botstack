@@ -12,6 +12,18 @@ export class ComposioUnavailableError extends BotstackError {
   }
 }
 
+/** Composio has no key: the app works, but app tools and app connections do not. */
+export class ComposioNotConfiguredError extends BotstackError {
+  readonly _tag = "ComposioNotConfiguredError";
+  readonly trpcCode = "BAD_REQUEST";
+  readonly userMessage =
+    "Composio isn't set up. Add COMPOSIO_API_KEY to the app's environment to connect apps and use app tools.";
+
+  constructor() {
+    super("composio not configured");
+  }
+}
+
 export class AccountNotFoundError extends BotstackError {
   readonly _tag = "AccountNotFoundError";
   readonly trpcCode = "NOT_FOUND";
