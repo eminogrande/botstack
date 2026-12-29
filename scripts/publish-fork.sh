@@ -34,9 +34,11 @@ git remote set-url origin "https://github.com/$FORK_FULL.git"
 # 3. Commit the plan + issues on a branch
 git checkout -B "$BRANCH"
 git add PLAN.md docs/comparison.md docs/issues TASKS.md scripts/publish-fork.sh
-git -c user.name="$(gh api user --jq .name)" \
-    -c user.email="$(gh api user --jq .email)" \
-    commit -m "docs: de-Vercel self-host plan, comparison, and issue set"
+if ! git diff --cached --quiet; then
+  git -c user.name="$(gh api user --jq .name)" \
+      -c user.email="$(gh api user --jq .email)" \
+      commit -m "docs: de-Vercel self-host plan, comparison, and issue set"
+fi
 git push -u origin "$BRANCH"
 
 # 4. Labels
