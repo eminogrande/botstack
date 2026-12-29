@@ -1,7 +1,6 @@
 import "server-only";
 import type { BetterMemory } from "@bettermemory/core";
-import { createGateway, type LanguageModel, type ToolSet } from "ai";
-import { env } from "~/env";
+import type { LanguageModel, ToolSet } from "ai";
 import type { PrismaClient } from "~/generated/prisma/client";
 import { db } from "~/server/db";
 import { composioClient } from "~/server/clients/composio";
@@ -13,6 +12,7 @@ import {
 import { composioSessionConfig } from "~/server/composio/session-config";
 import { composioUserId } from "~/server/identity";
 import { createMemory } from "~/server/memory/memory";
+import { resolveModel } from "~/server/agent/model";
 
 /** Everything a turn talks to, so tests can swap in fakes. */
 export type AgentDeps = {
@@ -30,13 +30,10 @@ export type AgentDeps = {
 const cache: { deps?: Promise<AgentDeps> } = {};
 
 const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
-  const gateway = createGateway(
-    env.AI_GATEWAY_API_KEY ? { apiKey: env.AI_GATEWAY_API_KEY } : {},
-  );
   const composio = composioClient();
   return {
     db,
-    model: gateway(env.BOTSTACK_DEFAULT_MODEL),
+    model: resolveModel(),
     composioTools: async (ownerId) => {
       const session = await composio.create(
         composioUserId(ownerId),
@@ -50,7 +47,7 @@ const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
   };
 };
 
-/** The real model through AI Gateway, Composio, Better Memory on Postgres and Redis limits; built once. */
+/** The real model, Composio, Better Memory on Postgres and Redis limits; built once. */
 export const defaultAgentDeps = () => {
   cache.deps ??= buildDefaultAgentDeps().catch((error: unknown) => {
     cache.deps = undefined;

@@ -9,6 +9,10 @@ import { pickEntry } from "./_utils/pick-entry.ts";
 import { readEnvValue } from "./read-env-value.ts";
 import type { RunLog } from "../../output/run-log.ts";
 import { completeStep } from "../../state/setup-state.ts";
+import { setupKeys } from "../keys/keys.ts";
+
+/** Keys the wizard always asks for and writes, whether or not the app's schema still requires them: the tools need a Composio key, although the app boots without one. */
+export const setupKeyNames: readonly string[] = setupKeys.map((key) => key.env);
 
 /** Generated once and kept after that: a new one would sign every user out, or break the webhook Telegram already points at. */
 const keptSecrets = ["BETTER_AUTH_SECRET", "TELEGRAM_WEBHOOK_SECRET"];

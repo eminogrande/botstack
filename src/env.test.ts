@@ -12,13 +12,27 @@ const requiredEnv = {
 };
 
 describe("createBotstackEnv", () => {
-  it("rejects a model id without a provider prefix", () => {
+  it("accepts a plain model name for an OpenAI-compatible endpoint", () => {
+    const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
+    expect(
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "http://localhost:11434/v1",
+        AI_API_KEY: "local-key",
+        BOTSTACK_DEFAULT_MODEL: "llama3",
+      }).BOTSTACK_DEFAULT_MODEL,
+    ).toBe("llama3");
+  });
+
+  it("rejects a model id with characters no server accepts", () => {
     expect(() =>
       createBotstackEnv({
         ...requiredEnv,
-        BOTSTACK_DEFAULT_MODEL: "claude-opus",
+        BOTSTACK_DEFAULT_MODEL: "claude opus",
       }),
-    ).toThrowError(/BOTSTACK_DEFAULT_MODEL.*anthropic\/claude-opus-5\.5/s);
+    ).toThrowError(
+      /BOTSTACK_DEFAULT_MODEL must be a model id.*anthropic\/claude-opus-5\.5/s,
+    );
   });
 
   it("rejects a database url that is not Postgres", () => {

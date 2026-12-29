@@ -24,7 +24,11 @@ import {
   fakeVercelEnv,
   type FakeEnvEntry,
 } from "./fake-vercel-env.ts";
-import { buildProjectEnv, setProjectEnv } from "./project-env.ts";
+import {
+  buildProjectEnv,
+  setProjectEnv,
+  setupKeyNames,
+} from "./project-env.ts";
 
 vi.mock("../../clis/machine.ts", async () => ({
   realMachine: (
@@ -104,15 +108,19 @@ describe("buildProjectEnv", () => {
     const env = buildProjectEnv(input);
     const removed = removedModuleEnv(answers.selection);
     const schema = templateServerKeys();
-    const required = schema
-      .filter(
-        ({ key, required: isRequired }) =>
-          isRequired &&
-          key !== "AI_GATEWAY_API_KEY" &&
-          !key.startsWith("VERCEL_") &&
-          !removed.includes(key),
-      )
-      .map(({ key }) => key);
+    // The app's schema can make a key optional and still need it: the wizard asks for COMPOSIO_API_KEY because the tools use it.
+    const required = [
+      ...schema
+        .filter(
+          ({ key, required: isRequired }) =>
+            isRequired &&
+            key !== "AI_GATEWAY_API_KEY" &&
+            !key.startsWith("VERCEL_") &&
+            !removed.includes(key),
+        )
+        .map(({ key }) => key),
+      ...setupKeyNames,
+    ];
     expect(required.length).toBeGreaterThan(0);
     const provided = ["DATABASE_URL", "REDIS_URL"];
     expect(Object.keys(env)).not.toContain("DATABASE_URL");

@@ -44,8 +44,9 @@ const serverSchema = {
   AI_API_KEY: z.string().min(1).optional(),
   BOTSTACK_DEFAULT_MODEL: z
     .string()
-    .regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/, {
-      error: `BOTSTACK_DEFAULT_MODEL must be a provider-prefixed model id, for example ${defaultModel}`,
+    // A plain model name fits an OpenAI-compatible endpoint; AI Gateway needs the provider prefix.
+    .regex(/^([a-z0-9-]+\/)?[a-z0-9.-]+$/, {
+      error: `BOTSTACK_DEFAULT_MODEL must be a model id, with a provider prefix for AI Gateway, for example ${defaultModel}`,
     })
     .default(defaultModel),
   PHOTON_PROJECT_ID: z.string().min(1).optional(),
