@@ -52,8 +52,10 @@ does not lose queued trigger events.
 | 16  | 2 (after #11) | done   | model: any OpenAI-compatible endpoint, gateway optional                                                             |
 | 17  | 2 (after #11) | done   | composio: boot with no Composio key (empty tool set)                                                                |
 | 19  | 2 (after #11) | done   | cli: the setup wizard must still collect a Composio key                                                             |
-| 20  | 3 (after #17) | open   | composio: the keyless stub must cover the whole client surface                                                      |
-| 18  | 3 (after all) | open   | acceptance: compose up on the Pi + smoke test                                                                       |
+| 20  | 3 (after #17) | done   | composio: the keyless stub must cover the whole client surface                                                      |
+| 18  | 3 (after all) | script | acceptance: compose up on the Pi + smoke test                                                                       |
+
+`script` = the smoke test is written and passes syntax/negative checks; running it against the real stack needs Docker on the Pi.
 
 Issue bodies: `docs/issues/`.
 
