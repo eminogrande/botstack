@@ -78,5 +78,5 @@ they can be offered upstream as PRs.
 - [x] `grep -rn "@vercel/" src package.json` → empty
 - [x] `vercel.json` gone, no `VERCEL` env var read anywhere in `src`
 - [x] App boots with no Composio key, no AI Gateway key (OpenAI-compatible endpoint + key instead)
-- [x] `docker compose -f deploy/docker-compose.yml up -d --build` → app on `:3000` returns 200, the queue round trip runs (chat needs a model key)
+- [x] `docker compose -f deploy/docker-compose.yml up -d --build` → app on `:3000` returns 200, the queue round trip runs, and a chat turn streams a model reply
 - [x] `pnpm check` green — except the pre-existing `src/server/memory/memory-file-path.test.ts` failure, which is untouched by this work
