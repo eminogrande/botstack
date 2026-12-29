@@ -9,6 +9,31 @@ Botstack is an open-source app for running your own AI bots. Each person who sig
 on the web, Slack, Telegram and iMessage, use thousands of apps through [Composio](https://composio.dev), and
 remember across conversations. One command sets it up and deploys it to your Vercel account.
 
+## Self-host
+
+Runs on your own machine with Docker. arm64 or x86, Docker and Docker Compose installed.
+
+1. `cp deploy/.env.example deploy/.env`
+2. Edit `deploy/.env` and fill in the values below.
+3. `docker compose -f deploy/docker-compose.yml up -d --build`
+4. Open <http://localhost:3000>
+
+The first build takes about 10 minutes; later starts take seconds.
+
+| Variable                                                       | Required                | What it is                                                                                                             |
+| -------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                 | yes                     | Postgres with pgvector. Compose starts one for you.                                                                    |
+| `REDIS_URL`                                                    | yes                     | Redis. Compose starts one for you.                                                                                     |
+| `BETTER_AUTH_SECRET`                                           | yes                     | Session signing secret, 32+ characters (`openssl rand -base64 32`).                                                    |
+| `BETTER_AUTH_URL`                                              | yes                     | Public URL of the app, `http://localhost:3000` locally.                                                                |
+| `AI_BASE_URL` + `AI_API_KEY`                                   | yes, or the gateway key | Any OpenAI-compatible model endpoint and its key.                                                                      |
+| `AI_GATEWAY_API_KEY`                                           | optional                | Vercel AI Gateway key, if you would rather use that.                                                                   |
+| `BOTSTACK_DEFAULT_MODEL`                                       | optional                | The model to call. With the gateway: `provider/model`. With a custom endpoint: the endpoint's own name, e.g. `llama3`. |
+| `COMPOSIO_API_KEY`                                             | optional                | For app tools and connections. Chat, memory and routines work without it.                                              |
+| `PHOTON_PROJECT_ID`, `PHOTON_API_KEY`, `PHOTON_WEBHOOK_SECRET` | optional                | For iMessage and Telegram.                                                                                             |
+
+Not included: app tools need a Composio key, and iMessage and Telegram need a Photon account.
+
 ## Get started
 
 ```bash

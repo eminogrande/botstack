@@ -200,6 +200,9 @@ importers:
 
   .:
     dependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: 3.0.112
+        version: 3.0.112(zod@4.6.7)
       '@ai-sdk/react':
         specifier: 4.0.201
         version: 4.0.201(react@19.3.1)(zod@4.6.7)
@@ -242,12 +245,6 @@ importers:
       '@ui-sdk/react':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vercel/queue':
-        specifier: 0.12.1
-        version: 0.12.1
-      '@vercel/schedules':
-        specifier: 0.1.0
-        version: 0.1.0
       ai:
         specifier: 7.1.5
         version: 7.1.5(zod@4.6.7)
@@ -412,14 +409,30 @@ packages:
     peerDependencies:
       zod: 4.6.7
 
+  '@ai-sdk/openai-compatible@3.0.112':
+    resolution: {integrity: sha512-w64DK7qDJYzKd0blOmN3kYW1V0nN39yULNsyC2Cn7FAx4lMlIAZoP27QaME441hQbEP3m6RGPsrWJ4OepGWU1Q==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: 4.6.7
+
   '@ai-sdk/provider-utils@5.0.92':
     resolution: {integrity: sha512-Eg94P7wF2/iaVn5hYcpbfCbvy+6PO9e7srTQS9+6sx/rXyzcP00iOrTz4inRjfsV5m+csThYt5jg6WR04GLY/g==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
+  '@ai-sdk/provider-utils@5.0.99':
+    resolution: {integrity: sha512-ipq+05Rc8X9CrtCHGBi/t9HUs6BQpW7rlAKp9ddCuJufNufdcbO7adsywg/FUswF0mzap+sGDrdls1K0PoYMlg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: 4.6.7
+
   '@ai-sdk/provider@4.0.40':
     resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
+    engines: {node: '>=22'}
+
+  '@ai-sdk/provider@4.0.43':
+    resolution: {integrity: sha512-DjOYOdZ3dzi5aexmgNpea2TXVOCFqgnfpMmOovSzo8QOXwVLHI4PiG6Xm6YPL283bcPzJ/lfv1QTtdD0HnzTmg==}
     engines: {node: '>=22'}
 
   '@ai-sdk/react@4.0.201':
@@ -2805,18 +2818,11 @@ packages:
   '@vercel/cli-config@0.3.1':
     resolution: {integrity: sha512-sISbygqlFXYb8qfPu/+2Cf/A8IjrlAuZePdag3EDQr2PRA455s7UZtl9Ro674CWsB/saBRmz3jEkw0YsQs8OoQ==}
 
-  '@vercel/cli-config@0.5.0':
-    resolution: {integrity: sha512-ERn+yBAmw/SpMRZnA1CAIUxG2RfA+KbQqLtN41AltXxZSyTDVHfXoZprmXrCVIEQmYdWOQ7grmfyESTAS+K7yA==}
-
   '@vercel/cli-config@0.5.1':
     resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
 
   '@vercel/cli-exec@1.0.1':
     resolution: {integrity: sha512-g9XerViJ/paZujufXYcu5XYI2vU2rtB4sgdpjUHde5RnOkdmpu0ngH46LCFGHoPXO/C+qDPSczIHIRN+8Q2YKQ==}
-    engines: {node: '>= 18'}
-
-  '@vercel/cli-exec@1.1.0':
-    resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
     engines: {node: '>= 18'}
 
   '@vercel/cli-support@69.2.0':
@@ -2914,10 +2920,6 @@ packages:
     resolution: {integrity: sha512-sPw1kIfQEA6/2dB+zlAJHnhhNBRJ8t/t4HfFvKO+g0EPBA7NbCKyGovuhgAV6Mnl865ka7HqCEguIy596czdAw==}
     engines: {node: '>= 20'}
 
-  '@vercel/oidc@5.1.0':
-    resolution: {integrity: sha512-u7jSyOM33gBbBtkEqJ5zt3Nwgzb9g1tupcHiWCYO4D9UugJKS/H6y2xnZoeWJAS5kWMXy6cwOJlfi0bvTgwLtA==}
-    engines: {node: '>= 20'}
-
   '@vercel/prepare-flags-definitions@0.8.0':
     resolution: {integrity: sha512-ew2vg7zdeVTi7P2uK4iBmPzOH/SA35PFjagpLMmQxRbxinZ3Uza1R3mVl8I7XJ5koeeVZIa9JN3Y9TCXYU1Muw==}
 
@@ -2928,15 +2930,6 @@ packages:
     resolution: {integrity: sha512-En9XDnZZvfA4jRZwkN+JitssSnKqUMH2iKr9xCykttrlRJn69/0p+bB4JKlOHmG8to+31f4FTwnhUH2lZh6/YA==}
     peerDependencies:
       '@vercel/build-utils': 15.14.0
-
-  '@vercel/queue@0.12.1':
-    resolution: {integrity: sha512-ejrjgEeQI3MkFRIwfvwV4VZGCLJS8eTYskwnJwJiw7Ts0qfi6ExlzAZiNmbRS9KSdaNDTo1akqjX5frLWT/3ig==}
-    engines: {node: '>=20.0.0'}
-    peerDependencies:
-      '@opentelemetry/api': ^1.0.0
-    peerDependenciesMeta:
-      '@opentelemetry/api':
-        optional: true
 
   '@vercel/redwood@38.0.0':
     resolution: {integrity: sha512-2dx0xWfxV6+GBvNw8PImnGCqQfcOBDFksEA5lTtWJXXobV6lPDcXZ0dLVBJdNkTUV26IKX/AKqFhBSftZHmdJA==}
@@ -2957,10 +2950,6 @@ packages:
     resolution: {integrity: sha512-3mTYdrHHkbaKivaNphTq684DXN6sxFKZBVH7ac73+jMeczhW6nYMJedPgapoKLHmvAK7I5da2ss7cQpdvcu8BQ==}
     peerDependencies:
       '@vercel/build-utils': 15.14.0
-
-  '@vercel/schedules@0.1.0':
-    resolution: {integrity: sha512-PZLhPCpAwAkUnD7x1qyEozoWPrIr+sUCrlEESBJhLfNBXcj2FLUlbdcgVAPCGnUKZKn0br8cZPqX8wEv7TzyYQ==}
-    engines: {node: '>=20.0.0'}
 
   '@vercel/static-build@38.0.0':
     resolution: {integrity: sha512-DD86hrn5wyxgKpTLfV1in4jZxlyE4CCs5u95+wLMWl1x9i2Lq/pXe7/LO+MYxlaBYdCcslLtVchU+vmzjrepJw==}
@@ -4134,10 +4123,6 @@ packages:
     resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
     engines: {node: '>= 18'}
 
-  mixpart@0.0.7:
-    resolution: {integrity: sha512-SfADCnH6nfTBUQRwlx+RdMcLxu28ezZN4n48Mf7MC7hbuQzPP8RYqdraMgOOnbgXQ/LaVuQpSeZxwVgwhUP4vw==}
-    engines: {node: '>=20.0.0'}
-
   mkdirp@1.0.4:
     resolution: {integrity: sha512-vVqVZQyf3WLx2Shd0qJ9xuvqgAyKPLAiqITEtqW0oIUjzo3PePDd6fW9iFz30ef7Ysp/oiWqbhszeGWW2T6Gzw==}
     engines: {node: '>=10'}
@@ -5187,6 +5172,12 @@ snapshots:
       pkce-challenge: 5.0.2
       zod: 4.6.7
 
+  '@ai-sdk/openai-compatible@3.0.112(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.99(zod@4.6.7)
+      zod: 4.6.7
+
   '@ai-sdk/provider-utils@5.0.92(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
@@ -5195,7 +5186,19 @@ snapshots:
       eventsource-parser: 3.1.1
       zod: 4.6.7
 
+  '@ai-sdk/provider-utils@5.0.99(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
   '@ai-sdk/provider@4.0.40':
+    dependencies:
+      json-schema: 0.4.0
+
+  '@ai-sdk/provider@4.0.43':
     dependencies:
       json-schema: 0.4.0
 
@@ -6792,11 +6795,7 @@ snapshots:
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
-
-  '@vercel/cli-config@0.5.0':
-    dependencies:
-      xdg-app-paths: 5.1.0
-      zod: 4.6.7
+    optional: true
 
   '@vercel/cli-config@0.5.1':
     dependencies:
@@ -6807,10 +6806,7 @@ snapshots:
   '@vercel/cli-exec@1.0.1':
     dependencies:
       execa: 5.1.1
-
-  '@vercel/cli-exec@1.1.0':
-    dependencies:
-      execa: 5.1.1
+    optional: true
 
   '@vercel/cli-support@69.2.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
@@ -7095,11 +7091,7 @@ snapshots:
       '@vercel/cli-config': 0.3.1
       '@vercel/cli-exec': 1.0.1
       jose: 5.9.6
-
-  '@vercel/oidc@5.1.0':
-    dependencies:
-      '@vercel/cli-config': 0.5.0
-      '@vercel/cli-exec': 1.1.0
+    optional: true
 
   '@vercel/prepare-flags-definitions@0.8.0':
     optional: true
@@ -7119,13 +7111,6 @@ snapshots:
       '@vercel/build-utils': 15.14.0
       '@vercel/python-analysis': 0.16.1
     optional: true
-
-  '@vercel/queue@0.12.1':
-    dependencies:
-      '@vercel/oidc': 5.1.0
-      minimatch: 10.2.6
-      mixpart: 0.0.7
-      picocolors: 1.1.1
 
   '@vercel/redwood@38.0.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@vercel/build-utils@15.14.0)':
     dependencies:
@@ -7171,10 +7156,6 @@ snapshots:
       get-port: 5.1.1
       smol-toml: 1.9.1
     optional: true
-
-  '@vercel/schedules@0.1.0':
-    dependencies:
-      '@vercel/oidc': 3.8.10
 
   '@vercel/static-build@38.0.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@vercel/build-utils@15.14.0)':
     dependencies:
@@ -7373,7 +7354,8 @@ snapshots:
   balanced-match@1.0.2:
     optional: true
 
-  balanced-match@4.0.4: {}
+  balanced-match@4.0.4:
+    optional: true
 
   baseline-browser-mapping@2.11.44: {}
 
@@ -7433,6 +7415,7 @@ snapshots:
   brace-expansion@5.1.4:
     dependencies:
       balanced-match: 4.0.4
+    optional: true
 
   braces@3.0.3:
     dependencies:
@@ -7741,6 +7724,7 @@ snapshots:
       onetime: 5.1.2
       signal-exit: 3.0.7
       strip-final-newline: 2.0.0
+    optional: true
 
   expect-type@1.4.0: {}
 
@@ -7870,7 +7854,8 @@ snapshots:
       pump: 3.0.4
     optional: true
 
-  get-stream@6.0.1: {}
+  get-stream@6.0.1:
+    optional: true
 
   get-tsconfig@4.14.7:
     dependencies:
@@ -8003,7 +7988,8 @@ snapshots:
   human-signals@1.1.1:
     optional: true
 
-  human-signals@2.1.0: {}
+  human-signals@2.1.0:
+    optional: true
 
   iconv-lite@0.4.24:
     dependencies:
@@ -8058,7 +8044,8 @@ snapshots:
 
   is-property@1.0.2: {}
 
-  is-stream@2.0.1: {}
+  is-stream@2.0.1:
+    optional: true
 
   is-wsl@2.2.0:
     dependencies:
@@ -8069,7 +8056,8 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  jose@5.9.6: {}
+  jose@5.9.6:
+    optional: true
 
   jose@6.3.1: {}
 
@@ -8351,7 +8339,8 @@ snapshots:
     dependencies:
       '@types/mdast': 4.0.4
 
-  merge-stream@2.0.0: {}
+  merge-stream@2.0.0:
+    optional: true
 
   merge2@1.4.1:
     optional: true
@@ -8574,11 +8563,13 @@ snapshots:
       mime-db: 1.52.0
     optional: true
 
-  mimic-fn@2.1.0: {}
+  mimic-fn@2.1.0:
+    optional: true
 
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.1.4
+    optional: true
 
   minimatch@11.0.13:
     dependencies:
@@ -8600,8 +8591,6 @@ snapshots:
     dependencies:
       minipass: 7.1.3
     optional: true
-
-  mixpart@0.0.7: {}
 
   mkdirp@1.0.4:
     optional: true
@@ -8705,6 +8694,7 @@ snapshots:
   npm-run-path@4.0.1:
     dependencies:
       path-key: 3.1.1
+    optional: true
 
   obug@3.0.0: {}
 
@@ -8718,6 +8708,7 @@ snapshots:
   onetime@5.1.2:
     dependencies:
       mimic-fn: 2.1.0
+    optional: true
 
   open@8.4.0:
     dependencies:
@@ -8731,7 +8722,8 @@ snapshots:
       undici: 7.30.5
       zod: 4.6.7
 
-  os-paths@4.4.0: {}
+  os-paths@4.4.0:
+    optional: true
 
   oxc-parser@0.121.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3):
     dependencies:
@@ -9359,7 +9351,8 @@ snapshots:
       character-entities-html4: 2.1.0
       character-entities-legacy: 3.0.0
 
-  strip-final-newline@2.0.0: {}
+  strip-final-newline@2.0.0:
+    optional: true
 
   strip-json-comments@5.1.0: {}
 
@@ -9654,10 +9647,12 @@ snapshots:
   xdg-app-paths@5.1.0:
     dependencies:
       xdg-portable: 7.3.0
+    optional: true
 
   xdg-portable@7.3.0:
     dependencies:
       os-paths: 4.4.0
+    optional: true
 
   xtend@4.0.2: {}
 

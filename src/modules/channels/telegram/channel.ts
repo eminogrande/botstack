@@ -11,6 +11,15 @@ import { sendPhotonTyping } from "~/server/clients/photon/send-photon-typing";
 // Telegram's sendMessage takes at most 4096 characters.
 const telegramReplyLimit = 4096;
 
+/** The Telegram bot's username, or a clear error: the app boots without Telegram, the channel does not work without it. */
+const telegramBotUsername = () => {
+  if (!env.PHOTON_TELEGRAM_BOT_USERNAME)
+    throw new Error(
+      "Telegram is not configured. Set PHOTON_TELEGRAM_BOT_USERNAME to connect Telegram.",
+    );
+  return env.PHOTON_TELEGRAM_BOT_USERNAME;
+};
+
 export const telegramChannel: ChannelModule = {
   id: "telegram",
   source: "photon",
@@ -20,7 +29,7 @@ export const telegramChannel: ChannelModule = {
     createLink: (input) =>
       createTelegramLink({
         ...input,
-        botUsername: env.PHOTON_TELEGRAM_BOT_USERNAME,
+        botUsername: telegramBotUsername(),
       }),
   },
   send: async ({ link, text, botName }) => {

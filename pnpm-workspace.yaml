@@ -32,3 +32,14 @@ minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.16"
   - "@vercel/queue@0.12.1"
   - mixpart@0.0.7
+permissions:
+  "@trpc/client":
+    skills: true
+  "@trpc/server":
+    skills: true
+  "@trpc/tanstack-react-query":
+    skills: true
+  "@ui-sdk/core":
+    skills: true
+  ai:
+    skills: true

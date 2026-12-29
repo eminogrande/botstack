@@ -12,6 +12,15 @@ import { startSlackConnection } from "~/server/channels/slack/start-slack-connec
 
 const channelMessageTrigger = "SLACKBOT_CHANNEL_MESSAGE_RECEIVED";
 
+/** The Slack auth config id, or a clear error: the app boots without Slack, the channel does not work without it. */
+const slackAuthConfigId = () => {
+  if (!env.COMPOSIO_SLACK_AUTH_CONFIG_ID)
+    throw new Error(
+      "Slack is not configured. Set COMPOSIO_SLACK_AUTH_CONFIG_ID to connect Slack.",
+    );
+  return env.COMPOSIO_SLACK_AUTH_CONFIG_ID;
+};
+
 const slackChannelMessage = z.object({
   userId: z.string().min(1),
   metadata: z.object({
@@ -37,13 +46,13 @@ export const slackChannel: ChannelModule = {
     createLink: ({ ownerId }) =>
       startSlackConnection({
         ownerId,
-        authConfigId: env.COMPOSIO_SLACK_AUTH_CONFIG_ID,
+        authConfigId: slackAuthConfigId(),
       }),
     finishLink: ({ db, ownerId, now }) =>
       finishSlackConnection(db, {
         ownerId,
         now,
-        authConfigId: env.COMPOSIO_SLACK_AUTH_CONFIG_ID,
+        authConfigId: slackAuthConfigId(),
       }),
   },
   send: async ({ link, text }) => {

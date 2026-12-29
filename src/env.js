@@ -2,8 +2,8 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const defaultModel = "anthropic/claude-opus-5.5";
-const gatewayKeyMessage =
-  "AI_GATEWAY_API_KEY is required, for example the key from your Vercel AI Gateway";
+const modelEndpointMessage =
+  "Model calls need either AI_GATEWAY_API_KEY, for example the key from your Vercel AI Gateway, or both AI_BASE_URL and AI_API_KEY for an OpenAI-compatible endpoint";
 
 const serverSchema = {
   DATABASE_URL: z.url({
@@ -29,36 +29,26 @@ const serverSchema = {
     error:
       "BETTER_AUTH_URL must be the app's public URL, for example http://localhost:3000",
   }),
-  COMPOSIO_API_KEY: z
-    .string({
-      error:
-        "COMPOSIO_API_KEY is required, for example the key from your Composio dashboard",
-    })
-    .min(1, {
-      error:
-        "COMPOSIO_API_KEY is required, for example the key from your Composio dashboard",
-    }),
-  // Required unless on Vercel or VERCEL_OIDC_TOKEN is set, checked in createFinalSchema.
+  COMPOSIO_API_KEY: z.string().min(1).optional(),
+  // One of this key or an OpenAI-compatible endpoint, checked in createFinalSchema.
   AI_GATEWAY_API_KEY: z
     .string()
-    .min(1, { error: gatewayKeyMessage })
+    .min(1, { error: modelEndpointMessage })
     .optional(),
-  VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
-  // Vercel sets VERCEL=1 at build and run time; functions get the OIDC token per request, not in process.env.
-  VERCEL: z.string().optional(),
+  AI_BASE_URL: z
+    .url({
+      error:
+        "AI_BASE_URL must be the base URL of an OpenAI-compatible endpoint, for example https://api.openai.com/v1",
+    })
+    .optional(),
+  AI_API_KEY: z.string().min(1).optional(),
   BOTSTACK_DEFAULT_MODEL: z
     .string()
-    .regex(/^[a-z0-9-]+\/[a-z0-9.-]+$/, {
-      error: `BOTSTACK_DEFAULT_MODEL must be a provider-prefixed model id, for example ${defaultModel}`,
+    // A plain model name fits an OpenAI-compatible endpoint; AI Gateway needs the provider prefix.
+    .regex(/^([a-z0-9-]+\/)?[a-z0-9.-]+$/, {
+      error: `BOTSTACK_DEFAULT_MODEL must be a model id, with a provider prefix for AI Gateway, for example ${defaultModel}`,
     })
     .default(defaultModel),
-  VERCEL_URL: z
-    .string()
-    .regex(/^[^/:]+$/, {
-      error:
-        "VERCEL_URL must be a bare host name, as Vercel sets it, for example botstack.vercel.app",
-    })
-    .optional(),
   PHOTON_PROJECT_ID: z.string().min(1).optional(),
   PHOTON_API_KEY: z.string().min(1).optional(),
   PHOTON_WEBHOOK_SECRET: z.string().min(1).optional(),
@@ -103,10 +93,9 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL,
       COMPOSIO_API_KEY: runtimeEnv.COMPOSIO_API_KEY,
       AI_GATEWAY_API_KEY: runtimeEnv.AI_GATEWAY_API_KEY,
-      VERCEL_OIDC_TOKEN: runtimeEnv.VERCEL_OIDC_TOKEN,
-      VERCEL: runtimeEnv.VERCEL,
+      AI_BASE_URL: runtimeEnv.AI_BASE_URL,
+      AI_API_KEY: runtimeEnv.AI_API_KEY,
       BOTSTACK_DEFAULT_MODEL: runtimeEnv.BOTSTACK_DEFAULT_MODEL,
-      VERCEL_URL: runtimeEnv.VERCEL_URL,
       PHOTON_PROJECT_ID: runtimeEnv.PHOTON_PROJECT_ID,
       PHOTON_API_KEY: runtimeEnv.PHOTON_API_KEY,
       PHOTON_WEBHOOK_SECRET: runtimeEnv.PHOTON_WEBHOOK_SECRET,
@@ -116,7 +105,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
     },
     skipValidation,
     isServer,
-    // In the browser `shape` holds only shared variables, so the gateway check would always fail there.
+    // In the browser `shape` holds only shared variables, so the model endpoint check would always fail there.
     createFinalSchema: (shape) =>
       z
         .object(shape)
@@ -124,9 +113,8 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
           (values) =>
             !("AI_GATEWAY_API_KEY" in shape) ||
             Boolean(values.AI_GATEWAY_API_KEY) ||
-            Boolean(values.VERCEL_OIDC_TOKEN) ||
-            values.VERCEL === "1",
-          { error: gatewayKeyMessage, path: ["AI_GATEWAY_API_KEY"] },
+            (Boolean(values.AI_BASE_URL) && Boolean(values.AI_API_KEY)),
+          { error: modelEndpointMessage, path: ["AI_GATEWAY_API_KEY"] },
         ),
     emptyStringAsUndefined: true,
     onValidationError: (issues) => {
@@ -145,10 +133,9 @@ export const env = createBotstackEnv(
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
-    VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
-    VERCEL: process.env.VERCEL,
+    AI_BASE_URL: process.env.AI_BASE_URL,
+    AI_API_KEY: process.env.AI_API_KEY,
     BOTSTACK_DEFAULT_MODEL: process.env.BOTSTACK_DEFAULT_MODEL,
-    VERCEL_URL: process.env.VERCEL_URL,
     PHOTON_PROJECT_ID: process.env.PHOTON_PROJECT_ID,
     PHOTON_API_KEY: process.env.PHOTON_API_KEY,
     PHOTON_WEBHOOK_SECRET: process.env.PHOTON_WEBHOOK_SECRET,
