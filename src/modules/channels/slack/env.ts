@@ -7,9 +7,11 @@ const message =
 
 /** @public Read by the module manifest test, which checks it against module.json. */
 export const envSchema = {
+  // Optional: the app must boot without Slack. The channel itself asks for the value.
   COMPOSIO_SLACK_AUTH_CONFIG_ID: z
     .string({ error: message })
-    .min(1, { error: message }),
+    .min(1, { error: message })
+    .optional(),
 };
 
 export const env = createEnv({

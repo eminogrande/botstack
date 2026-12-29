@@ -66,9 +66,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# `pnpm db:migrate` runs the Prisma CLI out of the copied node_modules.
-RUN npm i -g pnpm@12.29.0
-
+# No pnpm in the runtime image: the Prisma CLI is called straight from the copied node_modules.
+# (pnpm would otherwise reinstall the whole tree before running a script, because the runtime
+# tree does not match the workspace manifests.)
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
@@ -89,4 +89,4 @@ COPY --from=builder /app/.next/static ./standalone/.next/static
 EXPOSE 3000
 
 # Apply the migrations, then serve.
-CMD ["sh", "-c", "pnpm db:migrate && cd standalone && exec node server.js"]
+CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && cd standalone && exec node server.js"]
