@@ -3,6 +3,7 @@ import type {
   ListToolkitsInput,
   ListToolkitsOutput,
 } from "~/server/api/routers/connections/list-toolkits.schema";
+import { env } from "~/env";
 import { composioClient } from "~/server/clients/composio";
 import { composioCall } from "~/server/composio/composio-call";
 import { logoUrl } from "~/server/composio/logo-url";
@@ -14,6 +15,8 @@ const hiddenSlugs = new Set(["slackbot", "composio"]);
 export const listCatalog = async (
   input: ListToolkitsInput,
 ): Promise<ListToolkitsOutput> => {
+  // Without Composio the catalog is empty: the app still works, it just has no apps to connect.
+  if (!env.COMPOSIO_API_KEY) return { items: [] };
   const page = await composioCall("toolkits.list", () =>
     composioClient()
       .getClient()
