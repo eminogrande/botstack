@@ -32,16 +32,16 @@ Facts pulled from GitHub/READMEs on 2026-12-29. Stars are point-in-time and vola
 
 | Gap seen in the comparison | Fix in `PLAN.md` |
 |---|---|
-| Botstack can't be self-hosted at all (Vercel-only deploy) | Phase 1 + 2: local queue, systemd cron, install script, Pi/VPS support |
-| Hermes runs anywhere but Botstack doesn't | Phase 2 + 3: `install-local.sh`, systemd units, tunnels |
-| Botstack's model layer is Vercel AI Gateway | Phase 3: provider registry (direct Anthropic/OpenAI/OpenRouter/Ollama/any OpenAI-compatible endpoint) |
-| Grok Bot's persistent per-bot computer | Post-Phase-4 stretch: per-bot workspace volume + long-lived agent process (not in the current plan; would be a new feature, not a de-Vercel task) |
-| Muse's "brief an employee" ergonomics | Post-Phase-4 stretch: API/MCP surface to brief a bot from an external agent (again a feature, not de-Vercel) |
-| Composio as a hard vendor | Phase 4: `INTEGRATIONS_MODE=mcp-only` — own MCP servers only, zero SaaS |
+| Botstack can't be self-hosted at all (Vercel-only deploy) | Issues #2, #3, #5: Postgres queue + in-process background loops, Docker Compose stack |
+| Hermes runs anywhere but Botstack doesn't | Issue #3: one `docker compose up` on a Pi or VPS |
+| Botstack's model layer is Vercel AI Gateway | Issue #6: any OpenAI-compatible endpoint (Ollama, vLLM, OpenRouter), gateway optional |
+| Composio as a hard vendor | Issue #7: app boots with no Composio key, tools empty (direct MCP tools later, if needed) |
+| Grok Bot's persistent per-bot computer | Out of scope — a new feature, not de-Vercel work |
+| Muse's "brief an employee" ergonomics | Out of scope — same reason |
 | Every one of the four is single-operator | Botstack stays the multi-user one — that is its moat, keep it |
 
 ## Honest assessment
 
 - If the goal is *one personal agent that gets better over time on your own machine*, Hermes already wins today and Botstack should not chase it.
 - If the goal is *a hosted product for a team/company where each person has their own bots, memory, and integrations*, Botstack is the only open option, and de-Verceling it is the single highest-value change it can make.
-- The comparison's practical takeaway for this fork: **Phase 1-3 (de-Vercel + provider freedom) are non-negotiable for credibility; Phase 4 (optional Composio) is the differentiator nobody else has** (a fully open-source, multi-user, vendor-free bot platform). Hermes/Grok Bot/Muse all keep at least one proprietary cloud in the loop; a Botstack that runs with Postgres + your own MCP servers + your own model endpoint does not.
+- The comparison's practical takeaway for this fork: **de-Vercel + provider freedom (issues #1-#6) are non-negotiable for credibility; booting with zero vendor accounts (#7) is the differentiator nobody else has** — a fully open-source, multi-user, vendor-free bot platform. Hermes/Grok Bot/Muse all keep at least one proprietary cloud in the loop; a Botstack that runs with Postgres + Redis + your own model endpoint does not.
