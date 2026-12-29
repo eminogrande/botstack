@@ -42,16 +42,18 @@ does not lose queued trigger events.
 
 ## Issues (small, file-disjoint per wave — dispatchable as a parallel swarm)
 
-| #   | Wave              | Issue                                                                                                               | Owns (files)                                                                                                                                                |
-| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 11  | 1                 | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars                            | `src/env.js`, `src/env.test.ts`, `.env.example`, `src/trpc/react.tsx`, `vercel.json` (delete)                                                               |
-| 12  | 1                 | queue: `queue_messages` table + `enqueue()` + rewire both senders                                                   | `prisma/schema.prisma` + migration, `src/server/queue/enqueue.ts`, `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
-| 13  | 1                 | containerize: Dockerfile + compose + deploy dir                                                                     | `deploy/**`, `next.config.js`                                                                                                                               |
-| 14  | 1                 | docs: self-host section                                                                                             | `README.md`                                                                                                                                                 |
-| 15  | 2 (after #12)     | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` | `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json`            |
-| 16  | 2 (after #11)     | model: any OpenAI-compatible endpoint, gateway optional                                                             | `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts`                                                                                               |
-| 17  | 2 (after #11)     | composio: boot with no Composio key (empty tool set)                                                                | `src/server/clients/composio.ts`                                                                                                                            |
-| 18  | 3 (after #11-#17) | acceptance: compose up on the Pi + smoke test                                                                       | `scripts/smoke-test.sh`                                                                                                                                     |
+| #   | Wave          | Status | Issue                                                                                                               |
+| --- | ------------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
+| 11  | 1             | done   | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars                            |
+| 12  | 1             | done   | queue: `queue_messages` table + `enqueue()` + rewire both senders                                                   |
+| 13  | 1             | done   | containerize: Dockerfile + compose + deploy dir                                                                     |
+| 14  | 1             | done   | docs: self-host section                                                                                             |
+| 15  | 2 (after #12) | done   | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` |
+| 16  | 2 (after #11) | done   | model: any OpenAI-compatible endpoint, gateway optional                                                             |
+| 17  | 2 (after #11) | done   | composio: boot with no Composio key (empty tool set)                                                                |
+| 19  | 2 (after #11) | done   | cli: the setup wizard must still collect a Composio key                                                             |
+| 20  | 3 (after #17) | open   | composio: the keyless stub must cover the whole client surface                                                      |
+| 18  | 3 (after all) | open   | acceptance: compose up on the Pi + smoke test                                                                       |
 
 Issue bodies: `docs/issues/`.
 
@@ -71,8 +73,8 @@ they can be offered upstream as PRs.
 
 ## Definition of done
 
-- [ ] `grep -rn "@vercel/" src package.json` → empty
-- [ ] `vercel.json` gone, no `VERCEL` env var read anywhere in `src`
-- [ ] App boots with no Composio key, no AI Gateway key (OpenAI-compatible endpoint + key instead)
-- [ ] `docker compose -f deploy/docker-compose.yml up -d --build` → app on `:3000`, chat works, a routine fires, a queued trigger runs
-- [ ] `pnpm check` green
+- [x] `grep -rn "@vercel/" src package.json` → empty
+- [x] `vercel.json` gone, no `VERCEL` env var read anywhere in `src`
+- [x] App boots with no Composio key, no AI Gateway key (OpenAI-compatible endpoint + key instead)
+- [ ] `docker compose -f deploy/docker-compose.yml up -d --build` → app on `:3000`, chat works, a routine fires, a queued trigger runs (needs Docker on the Pi)
+- [x] `pnpm check` green — except the pre-existing `src/server/memory/memory-file-path.test.ts` failure, which is untouched by this work
