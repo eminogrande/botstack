@@ -75,10 +75,10 @@ describe("createBotstackEnv for the tRPC client's base URL", () => {
     ).toThrowError(/PORT must be a port number/);
   });
 
-  it("rejects a VERCEL_URL with a scheme", () => {
-    expect(() =>
-      createBotstackEnv({ ...requiredEnv, VERCEL_URL: "https://x.vercel.app" }),
-    ).toThrowError(/VERCEL_URL must be a bare host name/);
+  it("exposes the app origin from BETTER_AUTH_URL", () => {
+    expect(createBotstackEnv(requiredEnv).BETTER_AUTH_URL).toBe(
+      "http://localhost:3000",
+    );
   });
 });
 
@@ -102,26 +102,56 @@ describe("createBotstackEnv during next build", () => {
         .DATABASE_URL,
     ).toBe(requiredEnv.DATABASE_URL);
   });
+});
 
-  it("accepts the Vercel OIDC token in place of the AI Gateway key", () => {
+describe("createBotstackEnv for model calls", () => {
+  it("accepts a model endpoint instead of the AI Gateway key", () => {
     const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
     expect(
-      createBotstackEnv({ ...withoutKey, VERCEL_OIDC_TOKEN: "x" })
-        .AI_GATEWAY_API_KEY,
-    ).toBeUndefined();
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "https://api.example.com/v1",
+        AI_API_KEY: "model-key",
+      }).AI_BASE_URL,
+    ).toBe("https://api.example.com/v1");
   });
 
-  it("accepts a Vercel deployment, whose functions get the OIDC token per request", () => {
+  it("rejects an AI_BASE_URL that is not a URL", () => {
     const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
-    expect(
-      createBotstackEnv({ ...withoutKey, VERCEL: "1" }).AI_GATEWAY_API_KEY,
-    ).toBeUndefined();
+    expect(() =>
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "api.example.com/v1",
+        AI_API_KEY: "model-key",
+      }),
+    ).toThrowError(
+      /AI_BASE_URL must be the base URL of an OpenAI-compatible endpoint/,
+    );
   });
 
-  it("requires the AI Gateway key when there is no OIDC token", () => {
+  it("requires the AI Gateway key or a model endpoint", () => {
     const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
     expect(() => createBotstackEnv(withoutKey)).toThrowError(
-      /AI_GATEWAY_API_KEY is required, for example the key from your Vercel AI Gateway/,
+      /Model calls need either AI_GATEWAY_API_KEY.*or both AI_BASE_URL and AI_API_KEY/s,
     );
+  });
+
+  it("requires AI_API_KEY next to AI_BASE_URL", () => {
+    const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
+    expect(() =>
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "https://api.example.com/v1",
+      }),
+    ).toThrowError(
+      /Model calls need either AI_GATEWAY_API_KEY.*or both AI_BASE_URL and AI_API_KEY/s,
+    );
+  });
+});
+
+describe("createBotstackEnv for optional integrations", () => {
+  it("loads without a Composio key", () => {
+    const { COMPOSIO_API_KEY: _key, ...withoutComposio } = requiredEnv;
+    expect(createBotstackEnv(withoutComposio).COMPOSIO_API_KEY).toBeUndefined();
   });
 });

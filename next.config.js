@@ -6,6 +6,8 @@
 /** @type {import("next").NextConfig} */
 const config = {
   reactStrictMode: true,
+  // The runtime image runs the standalone server (node server.js), not `next start`.
+  output: "standalone",
   // `next dev` otherwise writes its own agent rules into the repo on every run.
   agentRules: false,
   experimental: { agentUpgrade: false },

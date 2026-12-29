@@ -13,15 +13,15 @@ Non-goals (deliberately cut — add later only if someone needs them):
 
 ## What is actually Vercel-coupled (verified in code)
 
-| Coupling | Where |
-|---|---|
-| `@vercel/queue` send | `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
-| `@vercel/queue` callbacks | `src/app/api/queues/routines/route.ts`, `src/app/api/queues/triggers/route.ts` |
-| `@vercel/schedules` | `src/app/api/routines/tick/route.ts` (cadence from `vercel.json`, every 15 min) |
-| `vercel.json` | repo root |
-| Vercel env vars | `src/env.js` (`VERCEL`, `VERCEL_OIDC_TOKEN`, `VERCEL_URL`), `src/trpc/react.tsx` |
-| Model gateway | `src/server/agent/agent-deps.ts` (`createGateway`, needs an AI Gateway key) |
-| Composio key required | `src/env.js` (`COMPOSIO_API_KEY` min length 1) |
+| Coupling                  | Where                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `@vercel/queue` send      | `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
+| `@vercel/queue` callbacks | `src/app/api/queues/routines/route.ts`, `src/app/api/queues/triggers/route.ts`           |
+| `@vercel/schedules`       | `src/app/api/routines/tick/route.ts` (cadence from `vercel.json`, every 15 min)          |
+| `vercel.json`             | repo root                                                                                |
+| Vercel env vars           | `src/env.js` (`VERCEL`, `VERCEL_OIDC_TOKEN`, `VERCEL_URL`), `src/trpc/react.tsx`         |
+| Model gateway             | `src/server/agent/agent-deps.ts` (`createGateway`, needs an AI Gateway key)              |
+| Composio key required     | `src/env.js` (`COMPOSIO_API_KEY` min length 1)                                           |
 
 `@composio/vercel`'s `VercelProvider` is only an AI SDK adapter and works off-Vercel — left alone.
 `turnMaxDurationSeconds = 300` stays: it is a product limit (bot lock TTL, stale-run detection), not a Vercel dependency.
@@ -42,16 +42,16 @@ does not lose queued trigger events.
 
 ## Issues (small, file-disjoint per wave — dispatchable as a parallel swarm)
 
-| # | Wave | Issue | Owns (files) |
-|---|---|---|---|
-| 11 | 1 | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars | `src/env.js`, `src/env.test.ts`, `.env.example`, `src/trpc/react.tsx`, `vercel.json` (delete) |
-| 12 | 1 | queue: `queue_messages` table + `enqueue()` + rewire both senders | `prisma/schema.prisma` + migration, `src/server/queue/enqueue.ts`, `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
-| 13 | 1 | containerize: Dockerfile + compose + deploy dir | `deploy/**`, `next.config.js` |
-| 14 | 1 | docs: self-host section | `README.md` |
-| 15 | 2 (after #12) | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` | `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json` |
-| 16 | 2 (after #11) | model: any OpenAI-compatible endpoint, gateway optional | `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts` |
-| 17 | 2 (after #11) | composio: boot with no Composio key (empty tool set) | `src/server/clients/composio.ts` |
-| 18 | 3 (after #11-#17) | acceptance: compose up on the Pi + smoke test | `scripts/smoke-test.sh` |
+| #   | Wave              | Issue                                                                                                               | Owns (files)                                                                                                                                                |
+| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 11  | 1                 | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars                            | `src/env.js`, `src/env.test.ts`, `.env.example`, `src/trpc/react.tsx`, `vercel.json` (delete)                                                               |
+| 12  | 1                 | queue: `queue_messages` table + `enqueue()` + rewire both senders                                                   | `prisma/schema.prisma` + migration, `src/server/queue/enqueue.ts`, `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
+| 13  | 1                 | containerize: Dockerfile + compose + deploy dir                                                                     | `deploy/**`, `next.config.js`                                                                                                                               |
+| 14  | 1                 | docs: self-host section                                                                                             | `README.md`                                                                                                                                                 |
+| 15  | 2 (after #12)     | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` | `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json`            |
+| 16  | 2 (after #11)     | model: any OpenAI-compatible endpoint, gateway optional                                                             | `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts`                                                                                               |
+| 17  | 2 (after #11)     | composio: boot with no Composio key (empty tool set)                                                                | `src/server/clients/composio.ts`                                                                                                                            |
+| 18  | 3 (after #11-#17) | acceptance: compose up on the Pi + smoke test                                                                       | `scripts/smoke-test.sh`                                                                                                                                     |
 
 Issue bodies: `docs/issues/`.
 

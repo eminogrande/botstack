@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.next
+**/.next
+.git
+deploy/.env
+.env
+**/.env
+logs
+coverage
+# The Prisma client is generated during the image build, never copied in from the host.
+src/generated
