@@ -1,6 +1,6 @@
 # background loops: queue drain + 15-min routine tick, delete the 3 Vercel routes, drop both `@vercel/*` deps
 
-**Wave 2 (needs #2) · Files you own:** `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json`
+**Wave 2 (needs #12) · Files you own:** `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json`
 
 ## Goal
 

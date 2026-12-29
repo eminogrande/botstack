@@ -4,9 +4,9 @@
 
 ## Goal
 
-Replace the `@vercel/queue` producer with a Postgres table, keeping at-least-once delivery and idempotency. The consumer (drain loop) lands in issue #5.
+Replace the `@vercel/queue` producer with a Postgres table, keeping at-least-once delivery and idempotency. The consumer (drain loop) lands in issue #15.
 
-## Contract (issue #5 depends on this)
+## Contract (issue #15 depends on this)
 
 ```ts
 // src/server/queue/enqueue.ts
@@ -31,4 +31,4 @@ export const enqueue = (
 pnpm db:generate && pnpm vitest run src/server/routines/send-routine-fired.test.ts
 ```
 
-Note: do not remove `@vercel/queue` from `package.json` — issue #5 deletes the routes that still import it.
+Note: do not remove `@vercel/queue` from `package.json` — issue #15 deletes the routes that still import it.

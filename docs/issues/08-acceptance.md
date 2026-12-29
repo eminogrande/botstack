@@ -1,6 +1,6 @@
 # acceptance: compose up on the Pi + smoke test
 
-**Wave 3 (after 1-7) · Files you own:** `scripts/smoke-test.sh`
+**Wave 3 (after #11-#17) · Files you own:** `scripts/smoke-test.sh`
 
 ## Goal
 

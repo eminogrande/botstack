@@ -1,6 +1,6 @@
 # composio: boot with no Composio key (empty tool set)
 
-**Wave 2 (needs #1) · Files you own:** `src/server/clients/composio.ts` (+ a test next to it)
+**Wave 2 (needs #11) · Files you own:** `src/server/clients/composio.ts` (+ a test next to it)
 
 ## Goal
 

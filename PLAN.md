@@ -44,14 +44,14 @@ does not lose queued trigger events.
 
 | # | Wave | Issue | Owns (files) |
 |---|---|---|---|
-| 1 | 1 | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars | `src/env.js`, `src/env.test.ts`, `.env.example`, `src/trpc/react.tsx`, `vercel.json` (delete) |
-| 2 | 1 | queue: `queue_messages` table + `enqueue()` + rewire both senders | `prisma/schema.prisma` + migration, `src/server/queue/enqueue.ts`, `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
-| 3 | 1 | containerize: Dockerfile + compose + deploy dir | `deploy/**`, `next.config.js` |
-| 4 | 1 | docs: self-host section | `README.md` |
-| 5 | 2 (after 2) | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` | `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json` |
-| 6 | 2 (after 1) | model: any OpenAI-compatible endpoint, gateway optional | `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts` |
-| 7 | 2 (after 1) | composio: boot with no Composio key (empty tool set) | `src/server/clients/composio.ts` |
-| 8 | 3 (after all) | acceptance: compose up on the Pi + smoke test | `scripts/smoke-test.sh` |
+| 11 | 1 | env schema: drop Vercel vars + `vercel.json`, Composio key optional, model endpoint vars | `src/env.js`, `src/env.test.ts`, `.env.example`, `src/trpc/react.tsx`, `vercel.json` (delete) |
+| 12 | 1 | queue: `queue_messages` table + `enqueue()` + rewire both senders | `prisma/schema.prisma` + migration, `src/server/queue/enqueue.ts`, `src/server/routines/send-routine-fired.ts`, `src/server/triggers/send-trigger-fired.ts` |
+| 13 | 1 | containerize: Dockerfile + compose + deploy dir | `deploy/**`, `next.config.js` |
+| 14 | 1 | docs: self-host section | `README.md` |
+| 15 | 2 (after #12) | background loops: queue drain + 15-min tick, delete the 3 Vercel routes, drop `@vercel/queue` + `@vercel/schedules` | `src/server/queue/drain.ts`, `src/instrumentation.ts`, `src/app/api/queues/**` (delete), `src/app/api/routines/tick/**` (delete), `package.json` |
+| 16 | 2 (after #11) | model: any OpenAI-compatible endpoint, gateway optional | `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts` |
+| 17 | 2 (after #11) | composio: boot with no Composio key (empty tool set) | `src/server/clients/composio.ts` |
+| 18 | 3 (after #11-#17) | acceptance: compose up on the Pi + smoke test | `scripts/smoke-test.sh` |
 
 Issue bodies: `docs/issues/`.
 

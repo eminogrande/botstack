@@ -1,6 +1,6 @@
 # model: any OpenAI-compatible endpoint, AI Gateway optional
 
-**Wave 2 (needs #1) · Files you own:** `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts` (+ a test next to them)
+**Wave 2 (needs #11) · Files you own:** `src/server/agent/model.ts`, `src/server/agent/agent-deps.ts` (+ a test next to them)
 
 ## Goal
 
