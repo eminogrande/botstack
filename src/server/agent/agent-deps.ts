@@ -13,12 +13,14 @@ import { composioSessionConfig } from "~/server/composio/session-config";
 import { composioUserId } from "~/server/identity";
 import { createMemory } from "~/server/memory/memory";
 import { resolveModel } from "~/server/agent/model";
+import { n8nTools } from "~/server/agent/n8n-tools";
 
 /** Everything a turn talks to, so tests can swap in fakes. */
 export type AgentDeps = {
   db: PrismaClient;
   model: LanguageModel;
   composioTools: (ownerId: string) => Promise<ToolSet>;
+  n8nTools: () => Promise<ToolSet>;
   memory: BetterMemory;
   enforceRateLimit: (policy: RateLimitPolicy, ownerId: string) => Promise<void>;
   acquireBotLock: (bot: {
@@ -41,13 +43,14 @@ const buildDefaultAgentDeps = async (): Promise<AgentDeps> => {
       );
       return session.tools();
     },
+    n8nTools,
     memory: await createMemory(db),
     enforceRateLimit,
     acquireBotLock,
   };
 };
 
-/** The real model, Composio, Better Memory on Postgres and Redis limits; built once. */
+/** The real model, Composio, n8n, Better Memory on Postgres and Redis limits; built once. */
 export const defaultAgentDeps = () => {
   cache.deps ??= buildDefaultAgentDeps().catch((error: unknown) => {
     cache.deps = undefined;

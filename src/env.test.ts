@@ -164,6 +164,26 @@ describe("createBotstackEnv for model calls", () => {
 });
 
 describe("createBotstackEnv for optional integrations", () => {
+  it("loads without n8n, and accepts its URL and auth header", () => {
+    expect(createBotstackEnv(requiredEnv).N8N_MCP_URL).toBeUndefined();
+    expect(
+      createBotstackEnv({
+        ...requiredEnv,
+        N8N_MCP_URL: "http://n8n:5678/mcp/botstack",
+        N8N_MCP_AUTH_HEADER: "x-n8n-auth: secret",
+      }),
+    ).toMatchObject({
+      N8N_MCP_URL: "http://n8n:5678/mcp/botstack",
+      N8N_MCP_AUTH_HEADER: "x-n8n-auth: secret",
+    });
+  });
+
+  it('rejects an n8n auth header that is not "Name: value"', () => {
+    expect(() =>
+      createBotstackEnv({ ...requiredEnv, N8N_MCP_AUTH_HEADER: "secret" }),
+    ).toThrowError(/N8N_MCP_AUTH_HEADER must be a header and value/);
+  });
+
   it("loads without a Composio key", () => {
     const { COMPOSIO_API_KEY: _key, ...withoutComposio } = requiredEnv;
     expect(createBotstackEnv(withoutComposio).COMPOSIO_API_KEY).toBeUndefined();
