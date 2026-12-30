@@ -34,6 +34,8 @@ The first build takes about 10 minutes; later starts take seconds.
 
 Not included: app tools need a Composio key, and iMessage and Telegram need a Photon account.
 
+Optional app-tool layer: `docker compose -f deploy/docker-compose.yml --profile tools up -d n8n` starts n8n on <http://localhost:5678> (official image, SQLite volume). Self-hosted n8n needs your own Google/Slack OAuth app; see `docs/research/n8n-as-app-layer.md`.
+
 ## Get started
 
 ```bash

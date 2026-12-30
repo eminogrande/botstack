@@ -233,8 +233,8 @@ esac
 # and assert the Run succeeded with a non-empty reply. Catches a bad model key or URL.
 SMOKE_EMAIL="smoke-$KEY@local.test"
 SMOKE_PASSWORD="smoke-test-password-123"
-BOT_NAME="Smoke Bot $KEY"
-THREAD_ID="smoke-thread-$KEY"
+BOT_NAME="Smoke Bot"  # max 32 characters; each run gets a fresh owner
+THREAD_ID=""  # the bot's own thread, read from the database after the bot exists
 COOKIE_JAR="$(mktemp)"
 CHAT_BODY="$(mktemp)"
 SIGNUP_BODY="$(mktemp)"
@@ -262,6 +262,11 @@ if [ "$signup_code" = "200" ]; then
     fail "could not create a bot for the smoke-test user"
   else
     pass "created a bot through the tRPC API (botId $BOT_ID)"
+    # The web chat uses the bot's own thread; any other id is rejected as an outdated chat.
+    THREAD_ID="$(db_sql "SELECT \"id\" FROM \"Thread\" WHERE \"botId\" = '$BOT_ID' LIMIT 1;" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [ -z "$THREAD_ID" ]; then
+      fail "could not find the bot's chat thread"
+    fi
     chat_code="$(curl -sS -N --max-time 120 -o "$CHAT_BODY" -w '%{http_code}' -b "$COOKIE_JAR" \
       -H 'content-type: application/json' \
       -d "{\"id\":\"$THREAD_ID\",\"botId\":\"$BOT_ID\",\"message\":{\"id\":\"smoke-msg-$KEY\",\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"text\":\"Reply with the single word: pong\"}]}}" \
@@ -271,7 +276,8 @@ if [ "$signup_code" = "200" ]; then
       fail "POST $APP_URL/api/chat returned $chat_code, expected 200"
     else
       run_status="$(db_sql "SELECT \"status\" FROM \"Run\" WHERE \"botId\" = '$BOT_ID' ORDER BY \"startedAt\" DESC LIMIT 1;" 2>/dev/null | tr -d '[:space:]' || true)"
-      reply_text="$(db_sql "SELECT coalesce(\"parts\"->0->>'text','') FROM \"Message\" WHERE \"threadId\" = '$THREAD_ID' AND \"role\" = 'assistant' ORDER BY \"createdAt\" DESC LIMIT 1;" 2>/dev/null || true)"
+      # The parts array holds step markers and text parts; take the first text part of the last reply.
+      reply_text="$(db_sql "SELECT coalesce((SELECT p->>'text' FROM jsonb_array_elements(\"parts\") p WHERE p->>'type' = 'text' LIMIT 1), '') FROM \"Message\" WHERE \"threadId\" = '$THREAD_ID' AND \"role\" = 'assistant' ORDER BY \"createdAt\" DESC LIMIT 1;" 2>/dev/null || true)"
       if [ "$run_status" = "succeeded" ] && [ -n "$reply_text" ]; then
         pass "the model answered end to end (run succeeded, ${#reply_text} characters saved)"
       else

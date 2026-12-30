@@ -125,3 +125,36 @@ Do **not**:
 - Do not build Path C before Path B has been used for a month (`/rest/*` is not stable).
 - Do not plan multi-tenant on one n8n instance before deciding the credential model.
 - Do not expect OAuth in one click. If that is a hard requirement, no open-source self-hosted option here provides it - say so in the README.
+
+## Try it: n8n in the compose file
+
+```
+cp deploy/.env.example deploy/.env
+sudo docker compose -f deploy/docker-compose.yml --profile tools up -d n8n
+# open http://<host>:5678
+```
+
+The service uses the official `n8nio/n8n:latest` image and SQLite in the `n8ndata` volume. Nothing in botstack calls it yet: the botstack-side MCP client adapter is the next step (~40 lines).
+
+## Making "connect Gmail and Calendar" one click for people
+
+1. **The operator registers ONE Google Cloud OAuth app** (not one per user): enable Gmail API + Calendar API, consent screen "External / Testing", add people's email addresses as test users (up to 100, no Google verification), create an OAuth 2.0 Client ID (Web, redirect `http://<n8n-host>:5678/rest/oauth2-credential/callback`).
+2. In n8n: Credentials -> Gmail OAuth2 -> paste client id + secret once -> Sign in with Google -> Allow. The same for Google Calendar.
+3. **Each person then only clicks "Sign in with Google"** in n8n to connect their own mailbox. n8n stores and refreshes the token.
+
+Limits to be honest about:
+
+- 100 test users cap while the Google app is unverified; going public needs Google's OAuth verification (that review is what Composio's price pays for).
+- n8n community credentials are private to the n8n user that created them (no sharing/team projects in CE). One shared n8n account is the simple path for one person or family; real multi-tenant needs one n8n user per person and per-user MCP endpoints.
+
+### What Composio does better
+
+|                        | Composio                                                          | n8n self-hosted                                   | open-connector self-hosted                       |
+| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| OAuth app registration | **done for you** (2000+ pre-verified apps)                        | you register each provider once                   | you register each provider once                  |
+| End-user connect       | one click, Composio holds the token                               | one Google sign-in once the operator's app exists | same                                             |
+| Tool catalogue         | 2000+ apps, typed actions + triggers                              | 400+ node types, one workflow per tool            | 988 provider dirs, MCP/HTTP                      |
+| Multi-tenant isolation | built in (per end-user accounts, connection state, refresh, logs) | per n8n user, no sharing in CE                    | per-instance                                     |
+| Price                  | $0 up to 10k calls/month, proprietary SaaS                        | free, self-hosted, Sustainable Use License        | free, self-hosted, Apache-2.0 + no hosted-resale |
+
+Composio's real product is **managed OAuth + a hosted multi-tenant tool backend**. Everything else - a catalogue, tool calling, credentials storage - n8n/open-connector also give you, for free, once you register the OAuth apps yourself.
