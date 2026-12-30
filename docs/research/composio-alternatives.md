@@ -60,13 +60,13 @@ All numbers below were fetched from the vendors' own pages on **2026-12-30** (cu
 
 ## Comparison
 
-| Option | Money | Account needed | Fits botstack's agent-tool SDK | Work for us |
-| --- | --- | --- | --- | --- |
-| Composio Free | $0, 10k tool calls/mo, then billed | yes | yes (it *is* the SDK we use) | none |
-| Pipedream | $0 in dev, paid in production | yes | partly (MCP + Connect API) | new adapter |
-| n8n Community | free, self-hosted | no | no (workflow engine) | glue + adapter |
-| Activepieces | free, self-hosted | no | no (automation platform) | glue + adapter |
-| MCP servers | free (Apache-2.0) | per app (OAuth) | partly | per-app servers, OAuth, tool mapping |
+| Option        | Money                              | Account needed  | Fits botstack's agent-tool SDK | Work for us                          |
+| ------------- | ---------------------------------- | --------------- | ------------------------------ | ------------------------------------ |
+| Composio Free | $0, 10k tool calls/mo, then billed | yes             | yes (it _is_ the SDK we use)   | none                                 |
+| Pipedream     | $0 in dev, paid in production      | yes             | partly (MCP + Connect API)     | new adapter                          |
+| n8n Community | free, self-hosted                  | no              | no (workflow engine)           | glue + adapter                       |
+| Activepieces  | free, self-hosted                  | no              | no (automation platform)       | glue + adapter                       |
+| MCP servers   | free (Apache-2.0)                  | per app (OAuth) | partly                         | per-app servers, OAuth, tool mapping |
 
 ## Decision
 
