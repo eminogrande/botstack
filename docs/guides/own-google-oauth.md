@@ -16,20 +16,18 @@ Time: about 15 minutes the first time.
 6. In n8n (below) the credential dialog shows an **OAuth Redirect URL**. Paste that exact URL into Google's **Authorized redirect URIs**. For this Pi it is usually `http://100.92.13.67:5678/rest/oauth2-credential/callback` (host and port must match what the browser uses).
 7. Create the client, copy the **Client ID** and **Client Secret**.
 
-## 2. n8n credential (per person who connects)
+## 2. n8n credentials (per person who connects)
 
 Open n8n: <http://100.92.13.67:5678> (started with `sudo docker compose -f deploy/docker-compose.yml --profile tools up -d n8n`).
 
-1. **Credentials -> + -> Google OAuth2 API** (generic Google credential).
-2. Paste Client ID and Client Secret.
-3. **OAuth2 Scopes** (space-separated):
-   ```
-   https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar
-   ```
-   (`gmail.compose` instead of `gmail.modify` works too if you only want sending and drafts.)
-4. Click **Sign in with Google**, pick the account, allow. Done: n8n keeps and refreshes the token.
+1. **Credentials -> + -> Gmail OAuth2 API**. Paste the Client ID and Client Secret. The dialog shows an **OAuth Redirect URL**; it must match the one you pasted into Google (step 1.6).
+2. Click **Sign in with Google**, pick the account, allow. The scopes are preset by n8n (`gmail.modify`, `gmail.compose` and friends).
+3. Repeat with **Google Calendar OAuth2 API** (same Client ID and Secret; preset scopes `calendar` and `calendar.events`).
 
-Each person with their own mailbox gets their own n8n user and runs this step once with their own Google account (n8n community edition credentials are private to the n8n user that created them).
+If you prefer a single credential, the generic **Google OAuth2 API** type also works: paste the same Client ID/Secret and the space-separated scopes
+`https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar`.
+
+n8n keeps and refreshes the tokens. Each person with their own mailbox gets their own n8n user and runs these two sign-ins once with their own Google account (community edition credentials are private to the n8n user that created them).
 
 ## 3. One n8n workflow that exposes the tools over MCP
 
