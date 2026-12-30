@@ -119,7 +119,37 @@ describe("createBotstackEnv during next build", () => {
 });
 
 describe("createBotstackEnv for model calls", () => {
-  it("accepts a model endpoint instead of the AI Gateway key", () => {
+  it("accepts the AI Gateway key alone", () => {
+    expect(createBotstackEnv(requiredEnv).AI_GATEWAY_API_KEY).toBe(
+      "gateway-key",
+    );
+  });
+
+  it("accepts AI_BASE_URL alone, for keyless local servers like Ollama", () => {
+    const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
+    expect(
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "http://localhost:11434/v1",
+      }),
+    ).toMatchObject({
+      AI_BASE_URL: "http://localhost:11434/v1",
+      AI_API_KEY: undefined,
+    });
+  });
+
+  it("accepts an empty AI_API_KEY next to AI_BASE_URL", () => {
+    const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
+    expect(
+      createBotstackEnv({
+        ...withoutKey,
+        AI_BASE_URL: "http://localhost:11434/v1",
+        AI_API_KEY: "",
+      }).AI_API_KEY,
+    ).toBeUndefined();
+  });
+
+  it("accepts a model endpoint with a key instead of the AI Gateway key", () => {
     const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
     expect(
       createBotstackEnv({
@@ -146,19 +176,7 @@ describe("createBotstackEnv for model calls", () => {
   it("requires the AI Gateway key or a model endpoint", () => {
     const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
     expect(() => createBotstackEnv(withoutKey)).toThrowError(
-      /Model calls need either AI_GATEWAY_API_KEY.*or both AI_BASE_URL and AI_API_KEY/s,
-    );
-  });
-
-  it("requires AI_API_KEY next to AI_BASE_URL", () => {
-    const { AI_GATEWAY_API_KEY: _key, ...withoutKey } = requiredEnv;
-    expect(() =>
-      createBotstackEnv({
-        ...withoutKey,
-        AI_BASE_URL: "https://api.example.com/v1",
-      }),
-    ).toThrowError(
-      /Model calls need either AI_GATEWAY_API_KEY.*or both AI_BASE_URL and AI_API_KEY/s,
+      /Model calls need either AI_GATEWAY_API_KEY.*or AI_BASE_URL/s,
     );
   });
 });

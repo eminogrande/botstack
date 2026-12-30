@@ -70,12 +70,28 @@ All numbers below were fetched from the vendors' own pages on **2026-12-30** (cu
 
 ## Decision
 
+**Decided (shipped):** the self-hosted n8n path with the owner's own Google OAuth app. Composio stays optional; nothing below replaces it.
+
 1. **Keep Composio optional, as the fork already does.** The app boots, chats, remembers and runs routines with no Composio key; only app tools need one. That is already shipped (issue #17/#20).
-2. **Do not build a provider registry or an MCP-only mode now.** Both were cut from the plan for good reason (over-engineering, no user need yet). They are parked as issues, not built.
-3. **If app tools are wanted for free:** a Composio free account (10,000 calls/month, no card) is the shortest path, because botstack already speaks that SDK. For a no-account story, the honest option is n8n or Activepieces self-hosted plus an adapter - a bigger change, so it waits for a decision, not for a round.
+2. **Do not build a provider registry or an MCP-only mode.** Both were cut from the plan for good reason (over-engineering, no user need yet). Still not built.
+3. **The free app-tool path is n8n, not Composio Free.** The owner refuses a proprietary dependency even at 10,000 free calls/month, so the "shortest path" (a Composio account) was not taken.
+
+What was built:
+
+- `01a11c3` optional `n8n` service under compose profile `tools` (official image, SQLite volume).
+- `decb7d4` + `59e67b2` optional n8n MCP adapter `src/server/agent/n8n-tools.ts`, next to Composio in the tool list. Env: `N8N_MCP_URL`, `N8N_MCP_AUTH_HEADER` (`<header>: <value>`). Uses `@modelcontextprotocol/sdk` 1.32.3, not the AI SDK client.
+- `c45e1d9` `docs/guides/own-google-oauth.md`: the step-by-step for registering the Google OAuth app and wiring n8n's Gmail/Calendar credentials.
+
+Activepieces and direct MCP reference servers were not pursued.
 
 ## Open questions (parked, not built)
 
-- Which free path do we actually want if app tools matter? (Composio Free vs. self-hosted n8n/Activepieces vs. MCP servers)
-- MCP provider -> open-connector (`/mcp`), BYO OAuth; n8n and Activepieces are reachable with the same client.
-- Do we want a `/connect` health check that tells the user "app tools need a Composio key" instead of failing silently? (small finding, parked)
+Still unanswered:
+
+- **Multi-tenant credential isolation.** n8n CE credentials are private to the n8n user that created them, and botstack has one `N8N_MCP_URL`. One trusted group per endpoint is what shipped; per-person isolation needs one n8n user per person and a per-person endpoint.
+- **Google OAuth verification for public apps.** The owner's Google app runs in Testing mode: 100 test users, 7-day token expiry. Going public needs Google's verification review.
+
+Still parked, unchanged:
+
+- MCP provider -> open-connector (`/mcp`), BYO OAuth. The n8n adapter is a single-endpoint client, not a generic MCP provider, so open-connector is not reachable with it today.
+- Do we want a `/connect` health check that tells the user "app tools need a Composio key or `N8N_MCP_URL`" instead of failing silently? (small finding, parked)

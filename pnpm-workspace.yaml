@@ -30,7 +30,6 @@ overrides:
 minimumReleaseAgeExclude:
   - knip@6.56.0
   - "@hookform/resolvers@7.0.16"
-  - "@vercel/queue@0.12.1"
   - mixpart@0.0.7
 permissions:
   "@trpc/client":

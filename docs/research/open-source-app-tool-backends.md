@@ -46,10 +46,19 @@ The gap is pre-registered OAuth apps, not an app catalogue.
 
 ## Decision
 
-1. Do not adopt another project and do not replace botstack.
-2. Keep Composio optional as shipped.
-3. When no-account app tools are requested, build one MCP-client tool provider and point it at open-connector `/mcp`; estimate half a day for the provider and about an hour per OAuth app.
-4. Do not build the adapter before that need exists.
+**Decided (shipped):** the n8n path from "Top three" item 2, not open-connector. The owner runs n8n with their own Google OAuth app; Composio stays optional.
+
+1. Do not adopt another project and do not replace botstack. Unchanged.
+2. Keep Composio optional as shipped. Unchanged.
+3. **Built:** one MCP client for n8n's MCP Server Trigger, `src/server/agent/n8n-tools.ts` (`decb7d4`, hardened in `59e67b2`), env `N8N_MCP_URL` + `N8N_MCP_AUTH_HEADER`; optional `n8n` compose service under profile `tools` (`01a11c3`); `docs/guides/own-google-oauth.md` (`c45e1d9`).
+4. **Not built:** the open-connector adapter and the generic "one MCP client covers all three" provider. The shipped client is a single-endpoint n8n adapter, not a provider abstraction; no provider registry was added.
+
+Why n8n over open-connector: the owner wanted n8n's editor and Gmail/Calendar nodes with credentials managed in n8n, not a second project to learn. open-connector remains the fallback if n8n's Sustainable Use License or per-tool workflow authoring becomes a problem; reaching it would mean widening the adapter to a second endpoint, roughly half a day.
+
+## Open questions (still unanswered)
+
+- **Multi-tenant credential isolation.** One `N8N_MCP_URL` per botstack deployment; per-person isolation needs one n8n user per person and a per-person endpoint. No mapping exists in botstack.
+- **Google OAuth verification for public apps.** The operator's Google app is unverified (Testing mode, 100 test users, 7-day tokens). A public app needs Google's review.
 
 ## Proof
 

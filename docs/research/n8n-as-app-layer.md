@@ -112,19 +112,23 @@ Multi-tenant note: with the community edition "only the instance owner and the u
 
 ## Decision
 
-Do next, in order:
+**Decided and shipped:** Path B (MCP Server Trigger + MCP client) with the operator's own Google OAuth app, exactly as recommended above. Composio stays optional; the n8n tools are listed next to it.
 
-1. Probe the real RAM/disk cost on the Pi (pull + `docker stats`) - done below.
-2. One workflow = MCP Server Trigger (`headerAuth`) -> Gmail node -> custom n8n workflow tool; create a Google OAuth2 app (the docs' five steps).
-3. In botstack: swap `src/server/clients/composio.ts` `tools()` for the AI SDK MCP client (~40 lines).
-4. Add an `n8n` service to `deploy/docker-compose.yml` using the **official image** (no redistribution).
+What was built:
 
-Do **not**:
+- `01a11c3` `n8n` service in `deploy/docker-compose.yml` under profile `tools`, official image, SQLite in the `n8ndata` volume.
+- `decb7d4` botstack-side adapter `src/server/agent/n8n-tools.ts`: env `N8N_MCP_URL` + `N8N_MCP_AUTH_HEADER` (optional), tools discovered at chat time.
+- `59e67b2` hardening: timeouts, single-flight token/session refresh, old sessions closed, strict auth-header parsing.
+- `c45e1d9` `docs/guides/own-google-oauth.md`: the five Google Cloud steps plus n8n's Gmail OAuth2 / Google Calendar OAuth2 credentials and the MCP trigger workflow.
+
+One deviation from Path B as written: the client is `@modelcontextprotocol/sdk` 1.32.3, not `experimental_createMCPClient` from `ai`. The adapter is larger than the ~40-line estimate (tests included), because of the `59e67b2` hardening.
+
+Do **not** (still true):
 
 - Do not publish a botstack image that bundles n8n's code.
-- Do not build Path C before Path B has been used for a month (`/rest/*` is not stable).
+- Do not build Path C (`/rest/*` is not stable).
 - Do not plan multi-tenant on one n8n instance before deciding the credential model.
-- Do not expect OAuth in one click. If that is a hard requirement, no open-source self-hosted option here provides it - say so in the README.
+- Do not expect OAuth in one click; the guide makes that explicit.
 
 ## Try it: n8n in the compose file
 
@@ -134,7 +138,12 @@ sudo docker compose -f deploy/docker-compose.yml --profile tools up -d n8n
 # open http://<host>:5678
 ```
 
-The service uses the official `n8nio/n8n:latest` image and SQLite in the `n8ndata` volume. Nothing in botstack calls it yet: the botstack-side MCP client adapter is the next step (~40 lines).
+The service uses the official `n8nio/n8n:latest` image and SQLite in the `n8ndata` volume. Botstack calls it through `src/server/agent/n8n-tools.ts` once `N8N_MCP_URL` is set; see `docs/guides/own-google-oauth.md`.
+
+## Open questions (still unanswered)
+
+- **Multi-tenant credential isolation.** One `N8N_MCP_URL` means one trusted group. Per-person isolation needs one n8n user per person and a per-person endpoint; botstack has no mapping for that yet.
+- **Google OAuth verification for public apps.** The operator's Google app is in Testing mode (100 test users, 7-day token expiry). A public app needs Google's verification review; nothing in botstack helps with that.
 
 ## Making "connect Gmail and Calendar" one click for people
 

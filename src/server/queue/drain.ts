@@ -2,6 +2,7 @@ import "server-only";
 import type { PrismaClient } from "~/generated/prisma/client";
 import { log } from "~/server/clients/log";
 import { db } from "~/server/db";
+import { pruneFinishedMessages } from "~/server/queue/prune";
 import type { RoutineFiredMessage } from "~/server/routines/routine-fired.schema";
 import { routineFiredMessage } from "~/server/routines/routine-fired.schema";
 import { RoutineRetryError } from "~/server/routines/errors";
@@ -33,6 +34,7 @@ type QueueDrainDeps = {
 
 type BackgroundLoopDeps = QueueDrainDeps & {
   tickDueRoutines: () => Promise<unknown>;
+  pruneFinishedMessages: (db: PrismaClient) => Promise<unknown>;
 };
 
 type QueuedMessage = {
@@ -153,9 +155,14 @@ const drainOnce = (deps: QueueDrainDeps) =>
   });
 
 const tickOnce = (deps: BackgroundLoopDeps) =>
-  deps.tickDueRoutines().catch((error: unknown) => {
-    log.error("Routine tick failed", { reason: describe(error) });
-  });
+  Promise.all([
+    deps.tickDueRoutines().catch((error: unknown) => {
+      log.error("Routine tick failed", { reason: describe(error) });
+    }),
+    deps.pruneFinishedMessages(deps.db).catch((error: unknown) => {
+      log.error("Queue prune failed", { reason: describe(error) });
+    }),
+  ]);
 
 /** Starts the in-process background work: queue drain every 2 s, routine tick every 15 min. */
 export const startBackgroundLoops = (
@@ -164,6 +171,7 @@ export const startBackgroundLoops = (
     runRoutine: runFiredRoutine,
     runTrigger: runFiredTrigger,
     tickDueRoutines,
+    pruneFinishedMessages,
   },
 ): void => {
   if (globalThis.botstackBackgroundLoops !== undefined) return;
