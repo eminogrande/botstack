@@ -1,4 +1,5 @@
 import { afterAll, vi, beforeEach, describe, expect, it } from "vitest";
+import { RedisUnavailableError } from "~/server/clients/errors";
 import { createAgentTest } from "~/server/testing/agent-test";
 import { createFakeRedis } from "~/server/testing/fake-redis";
 import { RoutineRetryError } from "~/server/routines/errors";
@@ -126,6 +127,22 @@ describe("runRoutine", () => {
       error: "Skipped this run because Nova was busy.",
     });
     await lock.release();
+  });
+
+  it("propagates a Redis outage at the bot lock so the queue retries it", async () => {
+    const { deps } = setup([{ text: "No" }], {
+      acquireBotLock: async () => {
+        throw new RedisUnavailableError();
+      },
+    });
+    await expect(
+      runRoutine(message, {
+        db,
+        store: createFakeRedis().store,
+        agentDeps: deps,
+        now,
+      }),
+    ).rejects.toBeInstanceOf(RedisUnavailableError);
   });
 
   it("returns ran with the failed Run when the model fails", async () => {

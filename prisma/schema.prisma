@@ -192,16 +192,18 @@ model Run {
 }
 
 model QueueMessage {
-  id String @id @default(cuid())
+  id             String    @id @default(cuid())
   // "routine-runs" or "trigger-events".
   topic          String
   payload        Json
   // The natural key of the event; a repeat of it is dropped.
-  idempotencyKey String   @unique
-  attempts       Int      @default(0)
+  idempotencyKey String    @unique
+  attempts       Int       @default(0)
   // queued | done | failed.
-  status         String   @default("queued")
-  createdAt      DateTime @default(now())
+  status         String    @default("queued")
+  // When a retry may run again; null means now.
+  nextAttemptAt  DateTime?
+  createdAt      DateTime  @default(now())
 
   @@index([status, createdAt])
 }

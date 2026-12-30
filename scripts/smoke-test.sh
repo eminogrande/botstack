@@ -149,12 +149,12 @@ for service in db redis app; do
   fi
 done
 
-http_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL/" 2>/dev/null || true)"
+http_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$APP_URL/api/health" 2>/dev/null || true)"
 http_code="${http_code:-000}"
 if [ "$http_code" = "200" ]; then
-  pass "GET $APP_URL/ returns 200 (the root page queries the database)"
+  pass "GET $APP_URL/api/health returns 200 (SELECT 1 against the database)"
 else
-  fail "GET $APP_URL/ returns $http_code, expected 200"
+  fail "GET $APP_URL/api/health returns $http_code, expected 200"
 fi
 
 if grep -rn "@vercel/" src package.json >/dev/null 2>&1; then
@@ -187,6 +187,12 @@ VALUES (gen_random_uuid()::text, 'routine-runs', '{\"routineId\":\"smoke-test-mi
 
 cleanup_row() {
   db_sql "DELETE FROM \"QueueMessage\" WHERE \"idempotencyKey\" = '$KEY';" >/dev/null 2>&1 || true
+  if [ -n "${SMOKE_EMAIL:-}" ]; then
+    db_sql "DELETE FROM \"user\" WHERE \"email\" = '$SMOKE_EMAIL';" >/dev/null 2>&1 || true
+  fi
+  if [ -n "${COOKIE_JAR:-}" ]; then rm -f "$COOKIE_JAR"; fi
+  if [ -n "${CHAT_BODY:-}" ]; then rm -f "$CHAT_BODY"; fi
+  if [ -n "${SIGNUP_BODY:-}" ]; then rm -f "$SIGNUP_BODY"; fi
 }
 trap cleanup_row EXIT
 
@@ -212,7 +218,7 @@ case "$status" in
     pass "the queue round trip finished: the row left the queued state (done)"
     ;;
   failed)
-    pass "the queue round trip finished: the row left the queued state (failed, no model endpoint)"
+    fail "the queue round trip failed: the row ended in failed"
     ;;
   "")
     fail "the queue round trip failed: the inserted row is gone"
@@ -221,6 +227,60 @@ case "$status" in
     fail "the queue round trip failed: the row is still queued after 30s"
     ;;
 esac
+
+
+# End-to-end chat: sign up a throwaway user, create a bot, ask for one short model reply,
+# and assert the Run succeeded with a non-empty reply. Catches a bad model key or URL.
+SMOKE_EMAIL="smoke-$KEY@local.test"
+SMOKE_PASSWORD="smoke-test-password-123"
+BOT_NAME="Smoke Bot $KEY"
+THREAD_ID="smoke-thread-$KEY"
+COOKIE_JAR="$(mktemp)"
+CHAT_BODY="$(mktemp)"
+SIGNUP_BODY="$(mktemp)"
+
+signup_code="$(curl -sS -o "$SIGNUP_BODY" -w '%{http_code}' -c "$COOKIE_JAR" \
+  -H 'content-type: application/json' \
+  -d "{\"name\":\"Smoke Test\",\"email\":\"$SMOKE_EMAIL\",\"password\":\"$SMOKE_PASSWORD\"}" \
+  "$APP_URL/api/auth/sign-up/email" 2>/dev/null || true)"
+signup_code="${signup_code:-000}"
+
+if [ "$signup_code" = "200" ]; then
+  pass "signed up a throwaway user ($SMOKE_EMAIL)"
+else
+  fail "sign-up returned $signup_code, expected 200"
+  printf 'sign-up body: %s\n' "$(head -c 300 "$SIGNUP_BODY" 2>/dev/null || true)"
+fi
+
+if [ "$signup_code" = "200" ]; then
+  curl -sS -o /dev/null --max-time 20 -c "$COOKIE_JAR" -b "$COOKIE_JAR" \
+    -H 'content-type: application/json' \
+    -d "{\"0\":{\"json\":{\"name\":\"$BOT_NAME\",\"palette\":\"teal\",\"shape\":\"ghost\"}}}" \
+    "$APP_URL/api/trpc/bots.create?batch=1" >/dev/null 2>&1 || true
+  BOT_ID="$(db_sql "SELECT b.\"id\" FROM \"Bot\" b JOIN \"user\" u ON u.\"id\" = b.\"ownerId\" WHERE u.\"email\" = '$SMOKE_EMAIL' LIMIT 1;" 2>/dev/null | tr -d '[:space:]' || true)"
+  if [ -z "$BOT_ID" ]; then
+    fail "could not create a bot for the smoke-test user"
+  else
+    pass "created a bot through the tRPC API (botId $BOT_ID)"
+    chat_code="$(curl -sS -N --max-time 120 -o "$CHAT_BODY" -w '%{http_code}' -b "$COOKIE_JAR" \
+      -H 'content-type: application/json' \
+      -d "{\"id\":\"$THREAD_ID\",\"botId\":\"$BOT_ID\",\"message\":{\"id\":\"smoke-msg-$KEY\",\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"text\":\"Reply with the single word: pong\"}]}}" \
+      "$APP_URL/api/chat" 2>/dev/null || true)"
+    chat_code="${chat_code:-000}"
+    if [ "$chat_code" != "200" ]; then
+      fail "POST $APP_URL/api/chat returned $chat_code, expected 200"
+    else
+      run_status="$(db_sql "SELECT \"status\" FROM \"Run\" WHERE \"botId\" = '$BOT_ID' ORDER BY \"startedAt\" DESC LIMIT 1;" 2>/dev/null | tr -d '[:space:]' || true)"
+      reply_text="$(db_sql "SELECT coalesce(\"parts\"->0->>'text','') FROM \"Message\" WHERE \"threadId\" = '$THREAD_ID' AND \"role\" = 'assistant' ORDER BY \"createdAt\" DESC LIMIT 1;" 2>/dev/null || true)"
+      if [ "$run_status" = "succeeded" ] && [ -n "$reply_text" ]; then
+        pass "the model answered end to end (run succeeded, ${#reply_text} characters saved)"
+      else
+        fail "the model call did not succeed (run status: ${run_status:-missing}, saved reply length: ${#reply_text})"
+        printf 'chat body head: %s\n' "$(head -c 300 "$CHAT_BODY" 2>/dev/null || true)"
+      fi
+    fi
+  fi
+fi
 
 if summary; then
   exit 0

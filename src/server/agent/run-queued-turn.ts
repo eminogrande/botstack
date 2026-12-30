@@ -6,6 +6,7 @@ import type { MessageMetadata } from "~/server/agent/message-metadata.schema";
 import type { RunSource } from "~/server/agent/run-source";
 import { runBotTurn } from "~/server/agent/run-bot-turn";
 import { log } from "~/server/clients/log";
+import { RedisUnavailableError } from "~/server/clients/errors";
 import type { RedisStore } from "~/server/clients/redis";
 import { channelTurnDeadlineMilliseconds } from "~/server/clients/turn-limits";
 import { BotBusyError } from "~/server/errors";
@@ -54,6 +55,8 @@ export const runQueuedTurn = async (
     await started.finished;
     return "ran";
   } catch (error) {
+    // A Redis outage means the turn never started: let the queue retry it instead of losing it.
+    if (error instanceof RedisUnavailableError) throw error;
     // `runBotTurn` has already recorded a failed Run for every failure except a busy bot.
     if (!(error instanceof BotBusyError)) {
       log.warn(`A ${source.kind} run could not start`, {

@@ -4,12 +4,14 @@ import { log } from "~/server/clients/log";
 import { db } from "~/server/db";
 import type { RoutineFiredMessage } from "~/server/routines/routine-fired.schema";
 import { routineFiredMessage } from "~/server/routines/routine-fired.schema";
+import { RoutineRetryError } from "~/server/routines/errors";
 import {
   runFiredRoutine,
   tickDueRoutines,
 } from "~/server/routines/routines-entry";
 import type { TriggerFiredMessage } from "~/server/triggers/trigger-fired.schema";
 import { triggerFiredMessage } from "~/server/triggers/trigger-fired.schema";
+import { TriggerRetryError } from "~/server/triggers/errors";
 import { runFiredTrigger } from "~/server/triggers/triggers-entry";
 
 const drainIntervalMilliseconds = 2_000;
@@ -17,6 +19,11 @@ const drainIntervalMilliseconds = 2_000;
 const tickIntervalMilliseconds = 15 * 60 * 1_000;
 const drainBatchSize = 10;
 const maxAttempts = 5;
+// 10 s, 20 s, 40 s, 80 s: a Redis or database blip is waited out instead of burning every attempt.
+const firstRetryDelayMilliseconds = 10_000;
+
+const retryDelay = (attempts: number) =>
+  firstRetryDelayMilliseconds * 2 ** (attempts - 1);
 
 type QueueDrainDeps = {
   db: PrismaClient;
@@ -37,6 +44,10 @@ type QueuedMessage = {
 
 const describe = (error: unknown) =>
   error instanceof Error ? error.message : "unknown";
+
+/** A busy bot throws these: the handler's own 10-minute window decides when to stop retrying. */
+const isBusyRetry = (error: unknown) =>
+  error instanceof RoutineRetryError || error instanceof TriggerRetryError;
 
 /** `ignored` marks a message no retry can handle: its topic is unknown or its payload never parses. */
 const runMessage = async (
@@ -66,9 +77,9 @@ declare global {
 }
 
 /**
- * Claims and runs one batch of queued messages. The claim bumps `attempts` behind a
- * `status = 'queued' AND attempts = <seen>` check, so a drainer that read the same row
- * loses the update and skips it. A failed message stays `queued` until its fifth attempt.
+ * Claims and runs one batch. The claim bumps `attempts` behind a `status = 'queued'`
+ * and `attempts = <seen>` check, so a concurrent drainer skips the row. Failures stay
+ * queued until the fifth attempt with backoff; a busy-bot retry costs no attempt.
  */
 export const drainQueue = async (deps: QueueDrainDeps): Promise<void> => {
   if (globalThis.botstackDrainingQueue === true) return;
@@ -76,7 +87,10 @@ export const drainQueue = async (deps: QueueDrainDeps): Promise<void> => {
   try {
     const queue = deps.db.queueMessage;
     const messages = await queue.findMany({
-      where: { status: "queued" },
+      where: {
+        status: "queued",
+        OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: new Date() } }],
+      },
       orderBy: { createdAt: "asc" },
       take: drainBatchSize,
     });
@@ -100,6 +114,14 @@ export const drainQueue = async (deps: QueueDrainDeps): Promise<void> => {
           data: { status: "done" },
         });
       } catch (error) {
+        if (isBusyRetry(error)) {
+          // Retry on the next drain tick, without counting an attempt.
+          await queue.updateMany({
+            where: { id: message.id },
+            data: { attempts: message.attempts, nextAttemptAt: new Date() },
+          });
+          continue;
+        }
         log.error("Queue message failed", {
           queueMessageId: message.id,
           topic: message.topic,
@@ -110,6 +132,13 @@ export const drainQueue = async (deps: QueueDrainDeps): Promise<void> => {
           await queue.updateMany({
             where: { id: message.id },
             data: { status: "failed" },
+          });
+        else
+          await queue.updateMany({
+            where: { id: message.id },
+            data: {
+              nextAttemptAt: new Date(Date.now() + retryDelay(attempts)),
+            },
           });
       }
     }
@@ -145,6 +174,9 @@ export const startBackgroundLoops = (
     ),
     tickTimer: setInterval(() => void tickOnce(deps), tickIntervalMilliseconds),
   };
+  // Catch up immediately instead of waiting for the first interval after a restart.
+  void drainOnce(deps);
+  void tickOnce(deps);
   log.info("background loops started", {
     drainIntervalMilliseconds,
     tickIntervalMilliseconds,
