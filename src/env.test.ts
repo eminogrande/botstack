@@ -184,6 +184,15 @@ describe("createBotstackEnv for optional integrations", () => {
     ).toThrowError(/N8N_MCP_AUTH_HEADER must be a header and value/);
   });
 
+  it("rejects an n8n auth header with a newline", () => {
+    expect(() =>
+      createBotstackEnv({
+        ...requiredEnv,
+        N8N_MCP_AUTH_HEADER: "x-n8n-auth: secret\r\nX-Evil: 1",
+      }),
+    ).toThrowError(/N8N_MCP_AUTH_HEADER must be a header and value/);
+  });
+
   it("loads without a Composio key", () => {
     const { COMPOSIO_API_KEY: _key, ...withoutComposio } = requiredEnv;
     expect(createBotstackEnv(withoutComposio).COMPOSIO_API_KEY).toBeUndefined();

@@ -30,19 +30,25 @@ const call = (tools: ToolSet, input: object) => {
 const mcp = vi.hoisted(() => {
   const env: { N8N_MCP_URL?: string; N8N_MCP_AUTH_HEADER?: string } = {};
   const connect = vi.fn(async () => undefined);
-  const listTools = vi.fn(async (): Promise<{ tools: McpTool[] }> => ({
-    tools: [],
-  }));
+  const close = vi.fn(async () => undefined);
+  const listTools = vi.fn(
+    async (
+      _params?: unknown,
+      _options?: { timeout?: number },
+    ): Promise<{ tools: McpTool[] }> => ({ tools: [] }),
+  );
   const callTool = vi.fn(
-    async (_params: {
-      name: string;
-      arguments?: Record<string, unknown>;
-    }): Promise<CallToolResult> => ({ content: [] }),
+    async (
+      _params: { name: string; arguments?: Record<string, unknown> },
+      _schema?: unknown,
+      _options?: { timeout?: number; signal?: AbortSignal },
+    ): Promise<CallToolResult> => ({ content: [] }),
   );
   class FakeClient {
     connect = connect;
     listTools = listTools;
     callTool = callTool;
+    close = close;
   }
   const transports: { url: URL; headers?: Record<string, string> }[] = [];
   class FakeTransport {
@@ -59,6 +65,7 @@ const mcp = vi.hoisted(() => {
   return {
     env,
     connect,
+    close,
     listTools,
     callTool,
     FakeClient,
@@ -96,6 +103,7 @@ describe("n8nTools", () => {
     mcp.env.N8N_MCP_URL = undefined;
     mcp.env.N8N_MCP_AUTH_HEADER = undefined;
     mcp.connect.mockResolvedValue(undefined);
+    mcp.close.mockReset();
     mcp.listTools.mockResolvedValue({ tools: [] });
     mcp.callTool.mockResolvedValue({ content: [] });
     mcp.logs.info.mockReset();
@@ -125,12 +133,16 @@ describe("n8nTools", () => {
     expect(mcp.transports[0]?.headers).toEqual({ "x-n8n-auth": "secret" });
 
     expect(await call(tools, { to: "riley@example.com" })).toBe("sent");
-    expect(mcp.callTool).toHaveBeenCalledWith({
+    expect(mcp.callTool.mock.calls[0]?.[0]).toEqual({
       name: "gmail_send",
       arguments: { to: "riley@example.com" },
     });
+    expect(mcp.callTool.mock.calls[0]?.[2]).toMatchObject({
+      timeout: 30_000,
+    });
     expect(await n8nTools()).toBe(tools);
     expect(mcp.listTools).toHaveBeenCalledTimes(1);
+    expect(mcp.listTools.mock.calls[0]?.[1]).toEqual({ timeout: 5_000 });
   });
 
   it("returns a short error string when n8n reports a failed call", async () => {
@@ -156,7 +168,26 @@ describe("n8nTools", () => {
     expect(mcp.logs.error).toHaveBeenCalledTimes(1);
     expect(mcp.logs.error).toHaveBeenCalledWith(
       "The n8n MCP server is unreachable, so bots have no n8n tools",
-      { errorName: "Error" },
+      expect.objectContaining({ errorName: "Error" }),
     );
+  });
+
+  it("opens one session for concurrent turns on a cold cache", async () => {
+    mcp.env.N8N_MCP_URL = "http://n8n:5678/mcp/botstack";
+    const n8nTools = await loadN8nTools();
+    await Promise.all([n8nTools(), n8nTools(), n8nTools()]);
+    expect(mcp.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes after the cache expires and closes the old session", async () => {
+    mcp.env.N8N_MCP_URL = "http://n8n:5678/mcp/botstack";
+    const n8nTools = await loadN8nTools();
+    await n8nTools();
+    const now = Date.now();
+    const spy = vi.spyOn(Date, "now").mockReturnValue(now + 61_000);
+    await n8nTools();
+    spy.mockRestore();
+    expect(mcp.connect).toHaveBeenCalledTimes(2);
+    expect(mcp.close).toHaveBeenCalledTimes(1);
   });
 });

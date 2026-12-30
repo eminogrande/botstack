@@ -38,7 +38,7 @@ const serverSchema = {
     .optional(),
   N8N_MCP_AUTH_HEADER: z
     .string()
-    .regex(/^[^:\s]+:\s*\S/, {
+    .regex(/^[^:\s]+:[ \t]*[^\s][^\r\n]*$/, {
       error:
         'N8N_MCP_AUTH_HEADER must be a header and value as "Name: value", for example "x-n8n-auth: secret"',
     })
