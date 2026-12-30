@@ -77,4 +77,5 @@ All numbers below were fetched from the vendors' own pages on **2026-12-30** (cu
 ## Open questions (parked, not built)
 
 - Which free path do we actually want if app tools matter? (Composio Free vs. self-hosted n8n/Activepieces vs. MCP servers)
+- MCP provider -> open-connector (`/mcp`), BYO OAuth; n8n and Activepieces are reachable with the same client.
 - Do we want a `/connect` health check that tells the user "app tools need a Composio key" instead of failing silently? (small finding, parked)
