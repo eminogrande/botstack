@@ -8,7 +8,9 @@ import {
   vi,
 } from "vitest";
 import type { Prisma } from "~/generated/prisma/client";
+import { RoutineRetryError } from "~/server/routines/errors";
 import { log } from "~/server/clients/log";
+import { pruneFinishedMessages } from "~/server/queue/prune";
 import { createTestDb } from "~/server/testing/test-db";
 
 const fakes = vi.hoisted(() => ({
@@ -37,6 +39,7 @@ const deps = {
   runRoutine: fakes.runRoutine,
   runTrigger: fakes.runTrigger,
   tickDueRoutines: fakes.tick,
+  pruneFinishedMessages,
 };
 
 const routineMessage = {
@@ -86,9 +89,12 @@ const enqueue = (
 const stored = (idempotencyKey: string) =>
   db.queueMessage.findUniqueOrThrow({ where: { idempotencyKey } });
 
-const drainTimes = async (times: number) => {
-  for (const _ of Array.from({ length: times })) await drainQueue(deps);
-};
+// The backoff puts nextAttemptAt in the future; make it due again for the next drain.
+const makeDue = (idempotencyKey: string) =>
+  db.queueMessage.update({
+    where: { idempotencyKey },
+    data: { nextAttemptAt: new Date(0) },
+  });
 
 describe("drainQueue", () => {
   it("runs a queued routine message and marks it done", async () => {
@@ -124,13 +130,39 @@ describe("drainQueue", () => {
       status: "queued",
       attempts: 1,
     });
+    // The backoff keeps it from retrying on the next tick.
+    await drainQueue(deps);
+    expect(fakes.runRoutine).toHaveBeenCalledTimes(1);
 
-    await drainTimes(4);
+    for (const _ of [2, 3, 4, 5]) {
+      await makeDue("routine-1:due");
+      await drainQueue(deps);
+    }
     expect(await stored("routine-1:due")).toMatchObject({
       status: "failed",
       attempts: 5,
     });
     expect(logged).toHaveBeenCalledTimes(5);
+  });
+
+  it("does not count a busy-bot retry as an attempt", async () => {
+    await enqueue("routine-runs", routineMessage, "routine-1:due");
+    fakes.runRoutine.mockRejectedValueOnce(new RoutineRetryError());
+    const logged = vi.spyOn(log, "error").mockImplementation(() => undefined);
+
+    await drainQueue(deps);
+    expect(await stored("routine-1:due")).toMatchObject({
+      status: "queued",
+      attempts: 0,
+    });
+    expect(logged).not.toHaveBeenCalled();
+
+    fakes.runRoutine.mockResolvedValue("ran");
+    await drainQueue(deps);
+    expect(await stored("routine-1:due")).toMatchObject({
+      status: "done",
+      attempts: 1,
+    });
   });
 
   it("acknowledges a malformed payload without running it", async () => {
@@ -154,6 +186,44 @@ describe("drainQueue", () => {
   });
 });
 
+describe("pruneFinishedMessages", () => {
+  it("deletes a done row older than the retention period", async () => {
+    await enqueue("routine-runs", routineMessage, "old");
+    await db.queueMessage.update({
+      where: { idempotencyKey: "old" },
+      data: {
+        status: "done",
+        createdAt: new Date(Date.now() - 8 * 86_400_000),
+      },
+    });
+
+    await pruneFinishedMessages(db);
+
+    await expect(stored("old")).rejects.toThrow();
+  });
+
+  it("keeps a fresh done row and a queued row", async () => {
+    await enqueue("routine-runs", routineMessage, "fresh");
+    await db.queueMessage.update({
+      where: { idempotencyKey: "fresh" },
+      data: {
+        status: "done",
+        createdAt: new Date(Date.now() - 6 * 86_400_000),
+      },
+    });
+    await enqueue("routine-runs", routineMessage, "queued");
+    await db.queueMessage.update({
+      where: { idempotencyKey: "queued" },
+      data: { createdAt: new Date(Date.now() - 30 * 86_400_000) },
+    });
+
+    await pruneFinishedMessages(db);
+
+    expect(await stored("fresh")).toMatchObject({ status: "done" });
+    expect(await stored("queued")).toMatchObject({ status: "queued" });
+  });
+});
+
 describe("startBackgroundLoops", () => {
   it("drains every 2 s and ticks every 15 min, even when started twice", async () => {
     const findMany = vi.spyOn(db.queueMessage, "findMany");
@@ -163,12 +233,13 @@ describe("startBackgroundLoops", () => {
     startBackgroundLoops(deps);
     startBackgroundLoops(deps);
 
+    // The first drain and tick run immediately after startup.
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(findMany).toHaveBeenCalledTimes(1);
-    expect(fakes.tick).not.toHaveBeenCalled();
+    expect(findMany).toHaveBeenCalledTimes(3);
+    expect(fakes.tick).toHaveBeenCalledOnce();
 
     await vi.advanceTimersByTimeAsync(15 * 60 * 1_000 - 2_000);
-    expect(findMany).toHaveBeenCalledTimes(450);
-    expect(fakes.tick).toHaveBeenCalledOnce();
+    expect(findMany).toHaveBeenCalledTimes(453);
+    expect(fakes.tick).toHaveBeenCalledTimes(2);
   });
 });

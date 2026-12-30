@@ -129,6 +129,7 @@ export const runBotTurn = async (
     const deliveryFailures: string[] = [];
     const tools = buildTools({
       composio: await agentDeps.composioTools(bot.ownerId),
+      n8n: await agentDeps.n8nTools(),
       // The app's update_soul replaces OpenClaw's: it writes SOUL.md for either preset and sets the name and look too.
       memory: Object.fromEntries(
         Object.entries(memory.tools).filter(([name]) => name !== "update_soul"),

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const defaultModel = "anthropic/claude-opus-5.5";
 const modelEndpointMessage =
-  "Model calls need either AI_GATEWAY_API_KEY, for example the key from your Vercel AI Gateway, or both AI_BASE_URL and AI_API_KEY for an OpenAI-compatible endpoint";
+  "Model calls need either AI_GATEWAY_API_KEY, for example the key from your Vercel AI Gateway, or AI_BASE_URL for an OpenAI-compatible endpoint (AI_API_KEY only if that endpoint needs one)";
 
 const serverSchema = {
   DATABASE_URL: z.url({
@@ -30,6 +30,19 @@ const serverSchema = {
       "BETTER_AUTH_URL must be the app's public URL, for example http://localhost:3000",
   }),
   COMPOSIO_API_KEY: z.string().min(1).optional(),
+  N8N_MCP_URL: z
+    .url({
+      error:
+        "N8N_MCP_URL must be the URL of an n8n MCP Server Trigger, for example http://n8n:5678/mcp/botstack",
+    })
+    .optional(),
+  N8N_MCP_AUTH_HEADER: z
+    .string()
+    .regex(/^[^:\s]+:[ \t]*[^\s][^\r\n]*$/, {
+      error:
+        'N8N_MCP_AUTH_HEADER must be a header and value as "Name: value", for example "x-n8n-auth: secret"',
+    })
+    .optional(),
   // One of this key or an OpenAI-compatible endpoint, checked in createFinalSchema.
   AI_GATEWAY_API_KEY: z
     .string()
@@ -41,7 +54,7 @@ const serverSchema = {
         "AI_BASE_URL must be the base URL of an OpenAI-compatible endpoint, for example https://api.openai.com/v1",
     })
     .optional(),
-  AI_API_KEY: z.string().min(1).optional(),
+  AI_API_KEY: z.string().min(1).optional(), // Local servers (Ollama) run without it.
   BOTSTACK_DEFAULT_MODEL: z
     .string()
     // A plain model name fits an OpenAI-compatible endpoint; AI Gateway needs the provider prefix.
@@ -92,6 +105,8 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
       BETTER_AUTH_SECRET: runtimeEnv.BETTER_AUTH_SECRET,
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL,
       COMPOSIO_API_KEY: runtimeEnv.COMPOSIO_API_KEY,
+      N8N_MCP_URL: runtimeEnv.N8N_MCP_URL,
+      N8N_MCP_AUTH_HEADER: runtimeEnv.N8N_MCP_AUTH_HEADER,
       AI_GATEWAY_API_KEY: runtimeEnv.AI_GATEWAY_API_KEY,
       AI_BASE_URL: runtimeEnv.AI_BASE_URL,
       AI_API_KEY: runtimeEnv.AI_API_KEY,
@@ -113,7 +128,7 @@ export function createBotstackEnv(runtimeEnv, options = {}) {
           (values) =>
             !("AI_GATEWAY_API_KEY" in shape) ||
             Boolean(values.AI_GATEWAY_API_KEY) ||
-            (Boolean(values.AI_BASE_URL) && Boolean(values.AI_API_KEY)),
+            Boolean(values.AI_BASE_URL),
           { error: modelEndpointMessage, path: ["AI_GATEWAY_API_KEY"] },
         ),
     emptyStringAsUndefined: true,
@@ -132,6 +147,8 @@ export const env = createBotstackEnv(
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
+    N8N_MCP_URL: process.env.N8N_MCP_URL,
+    N8N_MCP_AUTH_HEADER: process.env.N8N_MCP_AUTH_HEADER,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     AI_BASE_URL: process.env.AI_BASE_URL,
     AI_API_KEY: process.env.AI_API_KEY,

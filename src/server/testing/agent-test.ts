@@ -37,6 +37,7 @@ export const createAgentTest = async () => {
       db,
       model,
       composioTools: async () => ({}),
+      n8nTools: async () => ({}),
       memory,
       enforceRateLimit: limiter.enforceRateLimit,
       acquireBotLock: limiter.acquireBotLock,
